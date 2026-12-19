@@ -7,8 +7,7 @@ import '../../../products/presentation/bloc/product_bloc.dart';
 import '../../../products/presentation/bloc/product_event.dart';
 import '../../../products/presentation/pages/product_list_page.dart';
 
-/// Branded animated splash screen strictly using Deep Red (`#D62828`) fill
-/// and Warm Cream (`#FFF3E0`) foreground.
+/// Branded animated splash screen in Deep Slate & Royal Blue.
 class SplashPage extends StatefulWidget {
   const SplashPage({
     super.key,
@@ -78,9 +77,9 @@ class _SplashPageState extends State<SplashPage>
         width: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [AppColors.warmCream, AppColors.frost],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            colors: [AppColors.slate900, Color(0xFF1E3A8A)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
         child: SafeArea(
@@ -97,21 +96,24 @@ class _SplashPageState extends State<SplashPage>
                     height: 112,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: AppColors.deepRed.withValues(alpha: 0.35),
-                        width: 2,
-                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          blurRadius: 24,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Image.asset(
                       'assets/icon/app_icon.png',
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => Container(
-                        color: AppColors.deepRed,
+                        color: AppColors.primary,
                         child: const Icon(
                           Icons.inventory_2_rounded,
                           size: 56,
-                          color: AppColors.warmCream,
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -121,7 +123,7 @@ class _SplashPageState extends State<SplashPage>
                 Text(
                   'ShopPro Inventory',
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: AppColors.deepRed,
+                    color: Colors.white,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,
                   ),
@@ -130,7 +132,7 @@ class _SplashPageState extends State<SplashPage>
                 Text(
                   'Smart SME POS & Stock Control',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.deepRed.withValues(alpha: 0.8),
+                    color: Colors.white.withValues(alpha: 0.78),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -140,14 +142,14 @@ class _SplashPageState extends State<SplashPage>
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: AppColors.deepRed,
+                    color: Color(0xFF93C5FD),
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   'Powered by BLoC & Beeceptor REST API',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: AppColors.deepRed.withValues(alpha: 0.65),
+                    color: Colors.white.withValues(alpha: 0.58),
                     letterSpacing: 0.3,
                   ),
                 ),

@@ -97,12 +97,12 @@ class ProductCard extends StatelessWidget {
                             Icon(
                               Icons.delete_outline,
                               size: 18,
-                              color: AppColors.deepRed,
+                              color: AppColors.danger,
                             ),
                             SizedBox(width: 8),
                             Text(
                               'Delete',
-                              style: TextStyle(color: AppColors.deepRed),
+                              style: TextStyle(color: AppColors.danger),
                             ),
                           ],
                         ),
@@ -153,7 +153,7 @@ class ProductCard extends StatelessWidget {
                               Text(
                                 '${product.profitMarginPercent.toStringAsFixed(0)}% margin',
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  color: AppColors.success,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -200,11 +200,10 @@ class _QuickStockStepper extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCanvas : AppColors.warmCream,
+        color: isDark ? AppColors.darkBg : AppColors.slate100,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: (isDark ? AppColors.frost : AppColors.ink)
-              .withValues(alpha: 0.14),
+          color: isDark ? AppColors.darkBorder : AppColors.slate200,
         ),
       ),
       child: Row(

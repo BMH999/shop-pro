@@ -3,10 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 
-/// Stock status badge:
-/// - `In Stock`: Frost (`#E4F0F6`) neutral pill
-/// - `Low Stock` (warning): Deep Red (`#D62828`) tinted warning pill
-/// - `Out of Stock` (alert): Solid Deep Red (`#D62828`) alert pill
+/// Clean semantic stock status badge (Emerald / Amber / Rose).
 class StockStatusBadge extends StatelessWidget {
   const StockStatusBadge({
     super.key,
@@ -21,29 +18,26 @@ class StockStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final (bg, fg, border, icon) = switch (status) {
+    final (bg, fg, icon) = switch (status) {
       StockStatus.inStock => (
-          onDarkSurface
-              ? AppColors.warmCream
-              : (isDark
-                  ? AppColors.frost.withValues(alpha: 0.16)
-                  : AppColors.warmCream),
-          isDark && !onDarkSurface ? AppColors.frost : AppColors.ink,
-          (isDark && !onDarkSurface ? AppColors.frost : AppColors.ink)
-              .withValues(alpha: 0.18),
+          onDarkSurface || isDark
+              ? AppColors.success.withValues(alpha: 0.22)
+              : AppColors.successSoft,
+          onDarkSurface || isDark ? const Color(0xFF6EE7B7) : AppColors.success,
           Icons.check_circle_rounded,
         ),
       StockStatus.lowStock => (
-          AppColors.deepRed.withValues(alpha: onDarkSurface ? 0.20 : 0.12),
-          onDarkSurface ? AppColors.warmCream : AppColors.deepRed,
-          (onDarkSurface ? AppColors.warmCream : AppColors.deepRed)
-              .withValues(alpha: 0.45),
+          onDarkSurface || isDark
+              ? AppColors.warning.withValues(alpha: 0.22)
+              : AppColors.warningSoft,
+          onDarkSurface || isDark ? const Color(0xFFFCD34D) : AppColors.warning,
           Icons.warning_amber_rounded,
         ),
       StockStatus.outOfStock => (
-          AppColors.deepRed,
-          AppColors.warmCream,
-          AppColors.deepRed,
+          onDarkSurface || isDark
+              ? AppColors.danger.withValues(alpha: 0.24)
+              : AppColors.dangerSoft,
+          onDarkSurface || isDark ? const Color(0xFFFCA5A5) : AppColors.danger,
           Icons.error_outline_rounded,
         ),
     };
@@ -53,7 +47,6 @@ class StockStatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -74,7 +67,7 @@ class StockStatusBadge extends StatelessWidget {
   }
 }
 
-/// Compact pill for product category styled in Frost (`#E4F0F6`) / Warm Cream (`#FFF3E0`).
+/// Compact pill for product category.
 class ProductCategoryBadge extends StatelessWidget {
   const ProductCategoryBadge({
     super.key,
@@ -89,19 +82,13 @@ class ProductCategoryBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.frost.withValues(alpha: 0.14)
-            : AppColors.warmCream,
+        color: isDark ? AppColors.darkBorder : AppColors.slate100,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: (isDark ? AppColors.frost : AppColors.ink)
-              .withValues(alpha: 0.12),
-        ),
       ),
       child: Text(
         category.label,
         style: TextStyle(
-          color: isDark ? AppColors.frost : AppColors.ink,
+          color: isDark ? AppColors.slate200 : AppColors.slate800,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),

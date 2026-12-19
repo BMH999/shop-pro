@@ -113,17 +113,13 @@ class ProductDetailPage extends StatelessWidget {
         final stockRatio = (product.stockQuantity / optimalStock).clamp(0.0, 1.0);
         final restockDelta = (optimalStock - product.stockQuantity).clamp(1, 500);
 
-        final isDark = theme.brightness == Brightness.dark;
-        final isStockAlert = product.stockStatus != StockStatus.inStock;
-        final bannerFill = isStockAlert
-            ? AppColors.deepRed
-            : (isDark ? AppColors.darkSurface : AppColors.frost);
-        final bannerInk = isStockAlert
-            ? AppColors.warmCream
-            : (isDark ? AppColors.warmCream : AppColors.ink);
-        final healthColor = isStockAlert
-            ? AppColors.deepRed
-            : (isDark ? AppColors.frost : AppColors.ink);
+        final bannerFill = AppColors.slate900;
+        const bannerInk = Colors.white;
+        final healthColor = switch (product.stockStatus) {
+          StockStatus.inStock => AppColors.success,
+          StockStatus.lowStock => AppColors.warning,
+          StockStatus.outOfStock => AppColors.danger,
+        };
 
         return Scaffold(
           appBar: AppBar(
@@ -236,7 +232,7 @@ class ProductDetailPage extends StatelessWidget {
                                 ),
                                 StockStatusBadge(
                                   status: product.stockStatus,
-                                  onDarkSurface: isStockAlert,
+                                  onDarkSurface: true,
                                 ),
                               ],
                             ),
@@ -305,7 +301,9 @@ class ProductDetailPage extends StatelessWidget {
                           value:
                               '${product.profitMarginPercent.toStringAsFixed(1)}%',
                           subtitle: '${currency.format(unitProfit)} / unit',
-                          valueColor: theme.colorScheme.primary,
+                          valueColor: unitProfit >= 0
+                              ? AppColors.success
+                              : AppColors.danger,
                         ),
                       ),
                       const SizedBox(width: 10),

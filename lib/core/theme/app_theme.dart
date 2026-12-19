@@ -1,71 +1,58 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Brand palette for ShopPro Inventory:
-/// - [warmCream] (`#FFF3E0`) — Primary canvas & warm background
-/// - [frost] (`#E4F0F6`) — Secondary surface (cards, inputs, chips, neutral badges)
-/// - [deepRed] (`#D62828`) — Alerts, warnings, errors, destructive & primary accent
+/// Clean, modern SaaS / Enterprise POS color system:
+/// - Light canvas: Cool Slate (`#F8FAFC`) + Pure White (`#FFFFFF`) cards
+/// - Primary brand: Royal Blue (`#2563EB`) + Deep Slate (`#0F172A`)
+/// - Semantic statuses: Emerald (`#059669`), Amber (`#D97706`), Rose (`#DC2626`)
 abstract final class AppColors {
-  static const Color warmCream = Color(0xFFFFF3E0);
-  static const Color frost = Color(0xFFE4F0F6);
-  static const Color deepRed = Color(0xFFD62828);
+  // Brand & Neutrals
+  static const Color primary = Color(0xFF2563EB);
+  static const Color primaryDark = Color(0xFF1D4ED8);
+  static const Color slate900 = Color(0xFF0F172A);
+  static const Color slate800 = Color(0xFF1E293B);
+  static const Color slate500 = Color(0xFF64748B);
+  static const Color slate200 = Color(0xFFE2E8F0);
+  static const Color slate100 = Color(0xFFF1F5F9);
+  static const Color slate50 = Color(0xFFF8FAFC);
 
-  // Neutral high-contrast ink for clean legibility on Warm Cream & Frost.
-  static const Color ink = Color(0xFF1F242B);
-  static const Color inkMuted = Color(0xFF525B66);
-  static const Color darkCanvas = Color(0xFF161A20);
-  static const Color darkSurface = Color(0xFF202630);
+  // Dark Mode Surfaces
+  static const Color darkBg = Color(0xFF0B1120);
+  static const Color darkSurface = Color(0xFF151E2E);
+  static const Color darkBorder = Color(0xFF253248);
+
+  // Semantic Statuses
+  static const Color success = Color(0xFF059669);
+  static const Color successSoft = Color(0xFFECFDF5);
+  static const Color warning = Color(0xFFD97706);
+  static const Color warningSoft = Color(0xFFFFFBEB);
+  static const Color danger = Color(0xFFDC2626);
+  static const Color dangerSoft = Color(0xFFFEF2F2);
 }
 
-/// Material 3 light & dark themes built around Warm Cream (`#FFF3E0`),
-/// Frost (`#E4F0F6`), and Deep Red (`#D62828`) for warnings, alerts, and accents.
+/// Material 3 light & dark themes crafted for a crisp, executive POS experience.
 class AppTheme {
   static ThemeData get light {
-    final colorScheme = ColorScheme(
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      primary: AppColors.primary,
+      error: AppColors.danger,
       brightness: Brightness.light,
-      primary: AppColors.deepRed,
-      onPrimary: AppColors.warmCream,
-      primaryContainer: AppColors.deepRed.withValues(alpha: 0.12),
-      onPrimaryContainer: AppColors.deepRed,
-      secondary: AppColors.frost,
-      onSecondary: AppColors.ink,
-      secondaryContainer: AppColors.frost,
-      onSecondaryContainer: AppColors.ink,
-      tertiary: AppColors.warmCream,
-      onTertiary: AppColors.ink,
-      error: AppColors.deepRed,
-      onError: AppColors.warmCream,
-      errorContainer: AppColors.deepRed,
-      onErrorContainer: AppColors.warmCream,
-      surface: AppColors.warmCream,
-      onSurface: AppColors.ink,
-      onSurfaceVariant: AppColors.inkMuted,
-      outline: AppColors.ink.withValues(alpha: 0.22),
-      outlineVariant: AppColors.ink.withValues(alpha: 0.12),
-      surfaceContainerLowest: AppColors.warmCream,
-      surfaceContainerLow: AppColors.frost,
-      surfaceContainer: AppColors.frost,
-      surfaceContainerHigh: AppColors.frost,
-      surfaceContainerHighest: AppColors.frost,
-      inverseSurface: AppColors.ink,
-      onInverseSurface: AppColors.warmCream,
-      inversePrimary: AppColors.warmCream,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.warmCream,
-      canvasColor: AppColors.warmCream,
-      dividerColor: AppColors.ink.withValues(alpha: 0.10),
+      scaffoldBackgroundColor: AppColors.slate50,
+      dividerColor: AppColors.slate200,
       appBarTheme: const AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 1,
-        backgroundColor: AppColors.warmCream,
-        foregroundColor: AppColors.ink,
-        surfaceTintColor: AppColors.warmCream,
+        backgroundColor: AppColors.slate50,
+        foregroundColor: AppColors.slate900,
+        surfaceTintColor: Colors.white,
         titleTextStyle: TextStyle(
-          color: AppColors.ink,
+          color: AppColors.slate900,
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
@@ -73,86 +60,59 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: AppColors.frost,
-        surfaceTintColor: AppColors.frost,
+        color: Colors.white,
+        surfaceTintColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: AppColors.ink.withValues(alpha: 0.08),
-            width: 1,
-          ),
+          side: const BorderSide(color: AppColors.slate200),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.warmCream,
-        surfaceTintColor: AppColors.warmCream,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: AppColors.ink.withValues(alpha: 0.10)),
-        ),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.warmCream,
-        surfaceTintColor: AppColors.warmCream,
-        dragHandleColor: AppColors.deepRed,
-      ),
-      popupMenuTheme: PopupMenuThemeData(
-        color: AppColors.warmCream,
-        surfaceTintColor: AppColors.warmCream,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: AppColors.ink.withValues(alpha: 0.10)),
-        ),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
       ),
       snackBarTheme: const SnackBarThemeData(
-        backgroundColor: AppColors.ink,
+        backgroundColor: AppColors.slate900,
         contentTextStyle: TextStyle(
-          color: AppColors.warmCream,
+          color: Colors.white,
           fontWeight: FontWeight.w600,
         ),
-        actionTextColor: AppColors.frost,
+        actionTextColor: Color(0xFF93C5FD),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.frost,
+        fillColor: Colors.white,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        hintStyle: const TextStyle(color: AppColors.inkMuted),
-        labelStyle: const TextStyle(color: AppColors.inkMuted),
-        prefixIconColor: AppColors.inkMuted,
-        suffixIconColor: AppColors.inkMuted,
+        hintStyle: const TextStyle(color: AppColors.slate500),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.ink.withValues(alpha: 0.12)),
+          borderSide: const BorderSide(color: AppColors.slate200),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.ink.withValues(alpha: 0.12)),
+          borderSide: const BorderSide(color: AppColors.slate200),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.deepRed, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.frost,
-        selectedColor: AppColors.deepRed,
-        checkmarkColor: AppColors.warmCream,
-        labelStyle: const TextStyle(
-          color: AppColors.ink,
-          fontWeight: FontWeight.w600,
-        ),
-        secondaryLabelStyle: const TextStyle(
-          color: AppColors.warmCream,
-          fontWeight: FontWeight.w700,
-        ),
-        side: BorderSide(color: AppColors.ink.withValues(alpha: 0.10)),
+        backgroundColor: Colors.white,
+        selectedColor: AppColors.primary.withValues(alpha: 0.12),
+        side: const BorderSide(color: AppColors.slate200),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.deepRed,
-          foregroundColor: AppColors.warmCream,
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -160,76 +120,43 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          backgroundColor: AppColors.frost,
-          side: BorderSide(color: AppColors.ink.withValues(alpha: 0.18)),
+          foregroundColor: AppColors.slate900,
+          side: const BorderSide(color: AppColors.slate200),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.deepRed),
-      ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.deepRed,
-        foregroundColor: AppColors.warmCream,
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: AppColors.deepRed,
-        linearTrackColor: AppColors.frost,
       ),
     );
   }
 
   static ThemeData get dark {
-    final colorScheme = ColorScheme(
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      primary: const Color(0xFF3B82F6),
+      error: const Color(0xFFF87171),
       brightness: Brightness.dark,
-      primary: AppColors.deepRed,
-      onPrimary: AppColors.warmCream,
-      primaryContainer: AppColors.deepRed.withValues(alpha: 0.22),
-      onPrimaryContainer: AppColors.warmCream,
-      secondary: AppColors.frost,
-      onSecondary: AppColors.ink,
-      secondaryContainer: AppColors.frost.withValues(alpha: 0.14),
-      onSecondaryContainer: AppColors.frost,
-      tertiary: AppColors.warmCream,
-      onTertiary: AppColors.ink,
-      error: AppColors.deepRed,
-      onError: AppColors.warmCream,
-      errorContainer: AppColors.deepRed,
-      onErrorContainer: AppColors.warmCream,
-      surface: AppColors.darkCanvas,
-      onSurface: AppColors.warmCream,
-      onSurfaceVariant: AppColors.frost.withValues(alpha: 0.78),
-      outline: AppColors.frost.withValues(alpha: 0.26),
-      outlineVariant: AppColors.frost.withValues(alpha: 0.14),
-      surfaceContainerLowest: AppColors.darkCanvas,
-      surfaceContainerLow: AppColors.darkSurface,
-      surfaceContainer: AppColors.darkSurface,
-      surfaceContainerHigh: AppColors.darkSurface,
-      surfaceContainerHighest: AppColors.frost.withValues(alpha: 0.10),
-      inverseSurface: AppColors.warmCream,
-      onInverseSurface: AppColors.ink,
-      inversePrimary: AppColors.deepRed,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.darkCanvas,
-      canvasColor: AppColors.darkCanvas,
-      dividerColor: AppColors.frost.withValues(alpha: 0.12),
+      scaffoldBackgroundColor: AppColors.darkBg,
+      dividerColor: AppColors.darkBorder,
       appBarTheme: const AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 1,
-        backgroundColor: AppColors.darkCanvas,
-        foregroundColor: AppColors.warmCream,
-        surfaceTintColor: AppColors.darkCanvas,
+        backgroundColor: AppColors.darkBg,
+        foregroundColor: AppColors.slate50,
+        surfaceTintColor: AppColors.darkSurface,
         titleTextStyle: TextStyle(
-          color: AppColors.warmCream,
+          color: AppColors.slate50,
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
@@ -241,16 +168,17 @@ class AppTheme {
         surfaceTintColor: AppColors.darkSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.frost.withValues(alpha: 0.14)),
+          side: const BorderSide(color: AppColors.darkBorder),
         ),
       ),
-      snackBarTheme: const SnackBarThemeData(
-        backgroundColor: AppColors.frost,
-        contentTextStyle: TextStyle(
-          color: AppColors.ink,
-          fontWeight: FontWeight.w600,
-        ),
-        actionTextColor: AppColors.deepRed,
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.darkSurface,
+        surfaceTintColor: AppColors.darkSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.darkSurface,
+        surfaceTintColor: AppColors.darkSurface,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -259,44 +187,25 @@ class AppTheme {
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.frost.withValues(alpha: 0.18)),
+          borderSide: const BorderSide(color: AppColors.darkBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppColors.frost.withValues(alpha: 0.18)),
+          borderSide: const BorderSide(color: AppColors.darkBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.deepRed, width: 1.6),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.6),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.darkSurface,
-        selectedColor: AppColors.deepRed,
-        checkmarkColor: AppColors.warmCream,
-        labelStyle: const TextStyle(
-          color: AppColors.frost,
-          fontWeight: FontWeight.w600,
-        ),
-        secondaryLabelStyle: const TextStyle(
-          color: AppColors.warmCream,
-          fontWeight: FontWeight.w700,
-        ),
-        side: BorderSide(color: AppColors.frost.withValues(alpha: 0.18)),
+        side: const BorderSide(color: AppColors.darkBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.deepRed,
-          foregroundColor: AppColors.warmCream,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.deepRed,
-        foregroundColor: AppColors.warmCream,
+        backgroundColor: colorScheme.primary,
+        foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
