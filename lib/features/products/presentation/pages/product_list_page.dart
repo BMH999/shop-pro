@@ -15,6 +15,7 @@ import '../bloc/product_state.dart';
 import '../widgets/api_settings_dialog.dart';
 import '../widgets/inventory_skeleton_loader.dart';
 import '../widgets/inventory_summary_header.dart';
+import '../widgets/pos_cart_sheet.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_form_sheet.dart';
 import 'product_detail_page.dart';
@@ -156,86 +157,163 @@ class _ProductListPageState extends State<ProductListPage> {
         final visibleItems = state.paginatedProducts;
 
         return Scaffold(
-          appBar: AppBar(
-            title: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    'assets/icon/app_icon.png',
-                    width: 28,
-                    height: 28,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const Icon(
-                      Icons.inventory_2_rounded,
-                      size: 24,
-                      color: AppColors.red,
-                    ),
+          appBar: state.isSelectionMode
+              ? AppBar(
+                  leading: IconButton(
+                    tooltip: 'Cancel selection',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => context
+                        .read<ProductBloc>()
+                        .add(const ProductsSelectionCleared()),
                   ),
-                ),
-                const SizedBox(width: 10),
-                const Flexible(
-                  child: Text('Shop Pro', overflow: TextOverflow.ellipsis),
-                ),
-              ],
-            ),
-            actions: [
-              IconButton(
-                tooltip: 'Search products',
-                icon: const Icon(Icons.search_rounded),
-                onPressed: () {
-                  final bloc = context.read<ProductBloc>();
-                  final repo = sl.isRegistered<ProductRepository>()
-                      ? sl<ProductRepository>()
-                      : null;
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => BlocProvider.value(
-                        value: bloc,
-                        child: ProductSearchPage(repository: repo),
-                      ),
+                  title: Text('${state.selectedIds.length} selected'),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Select all',
+                      icon: const Icon(Icons.select_all_rounded),
+                      onPressed: () => context
+                          .read<ProductBloc>()
+                          .add(const ProductsSelectAllToggled()),
                     ),
-                  );
-                },
-              ),
-              PopupMenuButton<ProductSortOption>(
-                tooltip: 'Sort',
-                icon: const Icon(Icons.swap_vert_rounded),
-                initialValue: state.sortOption,
-                onSelected: (option) {
-                  context.read<ProductBloc>().add(ProductsSortChanged(option));
-                },
-                itemBuilder: (context) => ProductSortOption.values
-                    .map(
-                      (option) => PopupMenuItem(
-                        value: option,
-                        child: Row(
-                          children: [
-                            Icon(
-                              state.sortOption == option
-                                  ? Icons.radio_button_checked
-                                  : Icons.radio_button_off,
-                              size: 18,
-                              color: state.sortOption == option
-                                  ? AppColors.red
-                                  : null,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(option.label),
-                          ],
+                    IconButton(
+                      tooltip: 'Bulk restock (+10)',
+                      icon: const Icon(
+                        Icons.add_box_outlined,
+                        color: AppColors.red,
+                      ),
+                      onPressed: () => context
+                          .read<ProductBloc>()
+                          .add(const ProductsBulkRestocked(amount: 10)),
+                    ),
+                    IconButton(
+                      tooltip: 'Bulk delete',
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: AppColors.red,
+                      ),
+                      onPressed: () async {
+                        final count = state.selectedIds.length;
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('Delete Selected'),
+                            content: Text('Delete $count selected products?'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(false),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.of(ctx).pop(true),
+                                child: const Text('Delete'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed == true && context.mounted) {
+                          context
+                              .read<ProductBloc>()
+                              .add(const ProductsBulkDeleted());
+                        }
+                      },
+                    ),
+                  ],
+                )
+              : AppBar(
+                  title: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.asset(
+                          'assets/icon/app_icon.png',
+                          width: 28,
+                          height: 28,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.inventory_2_rounded,
+                            size: 24,
+                            color: AppColors.red,
+                          ),
                         ),
                       ),
-                    )
-                    .toList(),
-              ),
-            ],
-            bottom: state.isSubmitting
-                ? const PreferredSize(
-                    preferredSize: Size.fromHeight(3),
-                    child: LinearProgressIndicator(minHeight: 3),
-                  )
-                : null,
-          ),
+                      const SizedBox(width: 10),
+                      const Flexible(
+                        child: Text(
+                          'Shop Pro',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Search products',
+                      icon: const Icon(Icons.search_rounded),
+                      onPressed: () {
+                        final bloc = context.read<ProductBloc>();
+                        final repo = sl.isRegistered<ProductRepository>()
+                            ? sl<ProductRepository>()
+                            : null;
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => BlocProvider.value(
+                              value: bloc,
+                              child: ProductSearchPage(repository: repo),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    IconButton(
+                      tooltip: 'POS Cart',
+                      icon: Badge(
+                        isLabelVisible: state.cartTotalItems > 0,
+                        backgroundColor: AppColors.red,
+                        label: Text('${state.cartTotalItems}'),
+                        child: const Icon(Icons.shopping_cart_outlined),
+                      ),
+                      onPressed: () => PosCartSheet.show(context),
+                    ),
+                    PopupMenuButton<ProductSortOption>(
+                      tooltip: 'Sort',
+                      icon: const Icon(Icons.swap_vert_rounded),
+                      initialValue: state.sortOption,
+                      onSelected: (option) {
+                        context
+                            .read<ProductBloc>()
+                            .add(ProductsSortChanged(option));
+                      },
+                      itemBuilder: (context) => ProductSortOption.values
+                          .map(
+                            (option) => PopupMenuItem(
+                              value: option,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    state.sortOption == option
+                                        ? Icons.radio_button_checked
+                                        : Icons.radio_button_off,
+                                    size: 18,
+                                    color: state.sortOption == option
+                                        ? AppColors.red
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(option.label),
+                                ],
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
+                  bottom: state.isSubmitting
+                      ? const PreferredSize(
+                          preferredSize: Size.fromHeight(3),
+                          child: LinearProgressIndicator(minHeight: 3),
+                        )
+                      : null,
+                ),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: state.isSubmitting ? null : _openCreateSheet,
             icon: const Icon(Icons.add_rounded),
@@ -251,6 +329,45 @@ class _ProductListPageState extends State<ProductListPage> {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                       child: Column(
                         children: [
+                          if (state.isUsingCache) ...[
+                            Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.redTint,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppColors.red.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(
+                                    Icons.cloud_off_rounded,
+                                    size: 16,
+                                    color: AppColors.red,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Offline Cache • Pull down to sync',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: AppColors.red,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           InventorySummaryHeader(
                             totalSkus: state.totalSkus,
                             inStockCount: state.inStockCount,
@@ -450,9 +567,15 @@ class _ProductListPageState extends State<ProductListPage> {
   }
 
   Widget _buildProductTile(BuildContext context, ProductEntity product) {
+    final bloc = context.read<ProductBloc>();
+    final state = bloc.state;
+    final isSelected = state.selectedIds.contains(product.id);
+
     return Dismissible(
       key: ValueKey('product_${product.id}'),
-      direction: DismissDirection.endToStart,
+      direction: state.isSelectionMode
+          ? DismissDirection.none
+          : DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
@@ -467,29 +590,32 @@ class _ProductListPageState extends State<ProductListPage> {
       ),
       confirmDismiss: (_) => _confirmDelete(product),
       onDismissed: (_) {
-        context.read<ProductBloc>().add(ProductDeleted(product.id));
+        bloc.add(ProductDeleted(product.id));
       },
       child: ProductCard(
         product: product,
+        isSelected: isSelected,
+        onLongPress: () => bloc.add(ProductSelectionToggled(product.id)),
+        onAddToCart: () => bloc.add(CartItemAdded(product.id)),
         onTap: () {
+          if (state.isSelectionMode) {
+            bloc.add(ProductSelectionToggled(product.id));
+            return;
+          }
           Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => BlocProvider.value(
-                value: context.read<ProductBloc>(),
+                value: bloc,
                 child: ProductDetailPage(productId: product.id),
               ),
             ),
           );
         },
         onIncrementStock: () {
-          context.read<ProductBloc>().add(
-                ProductStockAdjusted(productId: product.id, delta: 1),
-              );
+          bloc.add(ProductStockAdjusted(productId: product.id, delta: 1));
         },
         onDecrementStock: () {
-          context.read<ProductBloc>().add(
-                ProductStockAdjusted(productId: product.id, delta: -1),
-              );
+          bloc.add(ProductStockAdjusted(productId: product.id, delta: -1));
         },
       ),
     );

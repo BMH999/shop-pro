@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/entities/stock_activity.dart';
 import '../../domain/repositories/product_repository.dart';
 import 'product_event.dart';
 import 'product_state.dart';
@@ -16,7 +17,12 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
   }) : this._(repository, apiConfig);
 
   ProductBloc._(this._repository, this._apiConfig)
-      : super(ProductState(dataSourceMode: _apiConfig.mode)) {
+      : super(
+          ProductState(
+            dataSourceMode: _apiConfig.mode,
+            activities: _repository.getActivities(),
+          ),
+        ) {
     on<ProductsFetched>(_onProductsFetched);
     on<ProductsRefreshed>(_onProductsRefreshed);
     on<ProductsLoadMoreRequested>(_onLoadMoreRequested);
@@ -35,6 +41,15 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     on<DataSourceModeChanged>(_onDataSourceModeChanged);
     on<DemoDataReset>(_onDemoDataReset);
     on<ProductDuplicated>(_onProductDuplicated);
+    on<CartItemAdded>(_onCartItemAdded);
+    on<CartItemQuantityChanged>(_onCartItemQuantityChanged);
+    on<CartCleared>(_onCartCleared);
+    on<PosCheckoutRequested>(_onPosCheckoutRequested);
+    on<ProductSelectionToggled>(_onSelectionToggled);
+    on<ProductsSelectAllToggled>(_onSelectAllToggled);
+    on<ProductsSelectionCleared>(_onSelectionCleared);
+    on<ProductsBulkRestocked>(_onBulkRestocked);
+    on<ProductsBulkDeleted>(_onBulkDeleted);
     on<ProductFeedbackCleared>(_onFeedbackCleared);
   }
 
@@ -59,6 +74,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         state.copyWith(
           status: ProductListStatus.loaded,
           products: products,
+          isUsingCache: _repository.lastFetchUsedCache,
           visibleCount: state.pageSize,
           isLoadingMore: false,
           clearError: true,
@@ -93,6 +109,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         state.copyWith(
           status: ProductListStatus.loaded,
           products: products,
+          isUsingCache: _repository.lastFetchUsedCache,
           visibleCount: state.pageSize,
           isLoadingMore: false,
           clearError: true,
@@ -156,10 +173,17 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     emit(state.copyWith(isSubmitting: true, clearFeedback: true));
     try {
       final created = await _repository.createProduct(event.params);
+      final nextActivities = await _recordActivity(
+        sku: created.sku,
+        productName: created.name,
+        type: ActivityType.created,
+        delta: created.stockQuantity,
+      );
       emit(
         state.copyWith(
           status: ProductListStatus.loaded,
           products: [created, ...state.products],
+          activities: nextActivities,
           isSubmitting: false,
           clearError: true,
           feedback: const ProductFeedback(message: 'Product added to inventory'),
@@ -253,9 +277,16 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       final synced = state.products
           .map((p) => p.id == serverProduct.id ? serverProduct : p)
           .toList();
+      final nextActivities = await _recordActivity(
+        sku: current.sku,
+        productName: current.name,
+        type: event.delta >= 5 ? ActivityType.restock : ActivityType.adjustment,
+        delta: event.delta,
+      );
       emit(
         state.copyWith(
           products: synced,
+          activities: nextActivities,
           feedback: ProductFeedback(
             message: '${current.name}: stock updated to $nextQty',
           ),
@@ -296,8 +327,17 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
 
     try {
       await _repository.deleteProduct(event.productId);
+      final nextActivities = deleted != null
+          ? await _recordActivity(
+              sku: deleted.sku,
+              productName: deleted.name,
+              type: ActivityType.deleted,
+              delta: -deleted.stockQuantity,
+            )
+          : state.activities;
       emit(
         state.copyWith(
+          activities: nextActivities,
           feedback: ProductFeedback(
             message: deleted != null
                 ? 'Removed "${deleted.name}"'
@@ -609,6 +649,316 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         ),
       );
     }
+  }
+
+  // --- Quick POS Cart Handlers ---
+
+  void _onCartItemAdded(
+    CartItemAdded event,
+    Emitter<ProductState> emit,
+  ) {
+    final product = state.products.cast<ProductEntity?>().firstWhere(
+          (p) => p?.id == event.productId,
+          orElse: () => null,
+        );
+    if (product == null || product.stockQuantity <= 0) return;
+
+    final currentQty = state.cartItems[event.productId] ?? 0;
+    if (currentQty >= product.stockQuantity) {
+      emit(
+        state.copyWith(
+          feedback: ProductFeedback(
+            message: 'Max stock (${product.stockQuantity}) reached in cart',
+            isError: true,
+          ),
+        ),
+      );
+      return;
+    }
+
+    final updated = Map<String, int>.from(state.cartItems)
+      ..[event.productId] = currentQty + 1;
+    emit(
+      state.copyWith(
+        cartItems: updated,
+        feedback: ProductFeedback(message: 'Added "${product.name}" to POS cart'),
+      ),
+    );
+  }
+
+  void _onCartItemQuantityChanged(
+    CartItemQuantityChanged event,
+    Emitter<ProductState> emit,
+  ) {
+    final updated = Map<String, int>.from(state.cartItems);
+    if (event.quantity <= 0) {
+      updated.remove(event.productId);
+    } else {
+      final product = state.products.cast<ProductEntity?>().firstWhere(
+            (p) => p?.id == event.productId,
+            orElse: () => null,
+          );
+      final maxQty = product?.stockQuantity ?? event.quantity;
+      updated[event.productId] = event.quantity.clamp(1, maxQty);
+    }
+    emit(state.copyWith(cartItems: updated, clearFeedback: true));
+  }
+
+  void _onCartCleared(
+    CartCleared event,
+    Emitter<ProductState> emit,
+  ) {
+    emit(state.copyWith(cartItems: const {}, clearFeedback: true));
+  }
+
+  Future<void> _onPosCheckoutRequested(
+    PosCheckoutRequested event,
+    Emitter<ProductState> emit,
+  ) async {
+    final lines = state.cartLines;
+    if (lines.isEmpty) return;
+
+    final totalSold = state.cartTotalItems;
+    final grandTotal = state.cartGrandTotal;
+
+    emit(state.copyWith(isSubmitting: true, clearFeedback: true));
+
+    final updatedProducts = List<ProductEntity>.from(state.products);
+    var nextActivities = List<StockActivity>.from(state.activities);
+
+    try {
+      for (final line in lines) {
+        final nextQty =
+            (line.product.stockQuantity - line.quantity).clamp(0, 999999);
+        final serverProduct = await _repository.patchStockQuantity(
+          id: line.product.id,
+          stockQuantity: nextQty,
+        );
+        final idx = updatedProducts.indexWhere((p) => p.id == line.product.id);
+        if (idx != -1) {
+          updatedProducts[idx] = serverProduct;
+        }
+        nextActivities = [
+          StockActivity(
+            id: '${DateTime.now().microsecondsSinceEpoch}_${line.product.id}',
+            sku: line.product.sku,
+            productName: line.product.name,
+            type: ActivityType.sale,
+            delta: -line.quantity,
+            timestamp: DateTime.now().toUtc(),
+            note: 'POS Sale',
+          ),
+          ...nextActivities,
+        ];
+      }
+
+      await _repository.saveActivities(nextActivities);
+
+      emit(
+        state.copyWith(
+          products: updatedProducts,
+          activities: nextActivities,
+          cartItems: const {},
+          isSubmitting: false,
+          feedback: ProductFeedback(
+            message:
+                'Sale completed: $totalSold items (\$${grandTotal.toStringAsFixed(2)})',
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedback: ProductFeedback(message: e.message, isError: true),
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedback: ProductFeedback(
+            message: 'Checkout failed: $e',
+            isError: true,
+          ),
+        ),
+      );
+    }
+  }
+
+  // --- Multi-Select Bulk Action Handlers ---
+
+  void _onSelectionToggled(
+    ProductSelectionToggled event,
+    Emitter<ProductState> emit,
+  ) {
+    final next = Set<String>.from(state.selectedIds);
+    if (!next.add(event.productId)) {
+      next.remove(event.productId);
+    }
+    emit(state.copyWith(selectedIds: next, clearFeedback: true));
+  }
+
+  void _onSelectAllToggled(
+    ProductsSelectAllToggled event,
+    Emitter<ProductState> emit,
+  ) {
+    final allIds = state.filteredProducts.map((p) => p.id).toSet();
+    final allSelected =
+        allIds.isNotEmpty && state.selectedIds.length >= allIds.length;
+    emit(
+      state.copyWith(
+        selectedIds: allSelected ? const {} : allIds,
+        clearFeedback: true,
+      ),
+    );
+  }
+
+  void _onSelectionCleared(
+    ProductsSelectionCleared event,
+    Emitter<ProductState> emit,
+  ) {
+    emit(state.copyWith(selectedIds: const {}, clearFeedback: true));
+  }
+
+  Future<void> _onBulkRestocked(
+    ProductsBulkRestocked event,
+    Emitter<ProductState> emit,
+  ) async {
+    final ids = Set<String>.from(state.selectedIds);
+    if (ids.isEmpty) return;
+
+    emit(state.copyWith(isSubmitting: true, clearFeedback: true));
+    final updatedProducts = List<ProductEntity>.from(state.products);
+    var nextActivities = List<StockActivity>.from(state.activities);
+
+    try {
+      for (final id in ids) {
+        final idx = updatedProducts.indexWhere((p) => p.id == id);
+        if (idx == -1) continue;
+        final current = updatedProducts[idx];
+        final nextQty = current.stockQuantity + event.amount;
+        final serverProduct = await _repository.patchStockQuantity(
+          id: id,
+          stockQuantity: nextQty,
+        );
+        updatedProducts[idx] = serverProduct;
+        nextActivities = [
+          StockActivity(
+            id: '${DateTime.now().microsecondsSinceEpoch}_$id',
+            sku: current.sku,
+            productName: current.name,
+            type: ActivityType.restock,
+            delta: event.amount,
+            timestamp: DateTime.now().toUtc(),
+            note: 'Bulk Restock',
+          ),
+          ...nextActivities,
+        ];
+      }
+
+      await _repository.saveActivities(nextActivities);
+
+      emit(
+        state.copyWith(
+          products: updatedProducts,
+          activities: nextActivities,
+          selectedIds: const {},
+          isSubmitting: false,
+          feedback: ProductFeedback(
+            message: 'Restocked ${ids.length} items (+${event.amount} each)',
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedback: ProductFeedback(message: e.message, isError: true),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onBulkDeleted(
+    ProductsBulkDeleted event,
+    Emitter<ProductState> emit,
+  ) async {
+    final ids = Set<String>.from(state.selectedIds);
+    if (ids.isEmpty) return;
+
+    emit(state.copyWith(isSubmitting: true, clearFeedback: true));
+    final removedItems =
+        state.products.where((p) => ids.contains(p.id)).toList();
+
+    try {
+      for (final id in ids) {
+        await _repository.deleteProduct(id);
+      }
+
+      var nextActivities = List<StockActivity>.from(state.activities);
+      for (final item in removedItems) {
+        nextActivities = [
+          StockActivity(
+            id: '${DateTime.now().microsecondsSinceEpoch}_${item.id}',
+            sku: item.sku,
+            productName: item.name,
+            type: ActivityType.deleted,
+            delta: -item.stockQuantity,
+            timestamp: DateTime.now().toUtc(),
+            note: 'Bulk Delete',
+          ),
+          ...nextActivities,
+        ];
+      }
+      await _repository.saveActivities(nextActivities);
+
+      final remaining =
+          state.products.where((p) => !ids.contains(p.id)).toList();
+      final nextCart = Map<String, int>.from(state.cartItems)
+        ..removeWhere((key, _) => ids.contains(key));
+
+      emit(
+        state.copyWith(
+          products: remaining,
+          activities: nextActivities,
+          cartItems: nextCart,
+          selectedIds: const {},
+          isSubmitting: false,
+          feedback: ProductFeedback(
+            message: 'Removed ${removedItems.length} selected items',
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedback: ProductFeedback(message: e.message, isError: true),
+        ),
+      );
+    }
+  }
+
+  Future<List<StockActivity>> _recordActivity({
+    required String sku,
+    required String productName,
+    required ActivityType type,
+    required int delta,
+    String note = '',
+  }) async {
+    final entry = StockActivity(
+      id: '${DateTime.now().microsecondsSinceEpoch}_$sku',
+      sku: sku,
+      productName: productName,
+      type: type,
+      delta: delta,
+      timestamp: DateTime.now().toUtc(),
+      note: note,
+    );
+    final updated = [entry, ...state.activities];
+    await _repository.saveActivities(updated);
+    return updated;
   }
 
   void _onFeedbackCleared(

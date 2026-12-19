@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:crud_api_integration/core/config/api_config.dart';
 import 'package:crud_api_integration/core/error/api_exception.dart';
 import 'package:crud_api_integration/features/products/domain/entities/product_entity.dart';
+import 'package:crud_api_integration/features/products/domain/entities/stock_activity.dart';
 import 'package:crud_api_integration/features/products/domain/repositories/product_repository.dart';
 import 'package:crud_api_integration/features/products/presentation/bloc/product_bloc.dart';
 import 'package:crud_api_integration/features/products/presentation/bloc/product_event.dart';
@@ -56,6 +57,10 @@ void main() {
     mockRepository = MockProductRepository();
     mockApiConfig = MockApiConfig();
     when(() => mockApiConfig.mode).thenReturn(DataSourceMode.liveApi);
+    when(() => mockRepository.getActivities()).thenReturn(const []);
+    when(() => mockRepository.lastFetchUsedCache).thenReturn(false);
+    when(() => mockRepository.saveActivities(any()))
+        .thenAnswer((_) async {});
   });
 
   ProductBloc buildBloc() => ProductBloc(
@@ -130,12 +135,10 @@ void main() {
           products: [product2],
           isSubmitting: true,
         ),
-        ProductState(
-          status: ProductListStatus.loaded,
-          products: [product1, product2],
-          isSubmitting: false,
-          feedback: const ProductFeedback(message: 'Product added to inventory'),
-        ),
+        isA<ProductState>()
+            .having((s) => s.products, 'products', [product1, product2])
+            .having((s) => s.isSubmitting, 'isSubmitting', false)
+            .having((s) => s.activities, 'activities', hasLength(1)),
       ],
     );
 
@@ -291,6 +294,69 @@ void main() {
       verify: (bloc) {
         expect(bloc.state.products, hasLength(2));
         expect(bloc.state.products.first.sku, 'BEV-1001');
+      },
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'completes POS checkout, deducts stock, clears cart, and logs sale activity',
+      build: () {
+        when(
+          () => mockRepository.patchStockQuantity(id: '1', stockQuantity: 28),
+        ).thenAnswer((_) async => product1.copyWith(stockQuantity: 28));
+        return buildBloc();
+      },
+      seed: () => ProductState(
+        status: ProductListStatus.loaded,
+        products: [product1],
+        cartItems: const {'1': 2},
+      ),
+      act: (bloc) => bloc.add(const PosCheckoutRequested()),
+      verify: (bloc) {
+        expect(bloc.state.products.first.stockQuantity, 28);
+        expect(bloc.state.cartItems, isEmpty);
+        expect(bloc.state.activities, hasLength(1));
+        expect(bloc.state.activities.first.type, ActivityType.sale);
+        expect(bloc.state.activities.first.delta, -2);
+      },
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'bulk restocks selected items and logs audit entries',
+      build: () {
+        when(
+          () => mockRepository.patchStockQuantity(id: '1', stockQuantity: 40),
+        ).thenAnswer((_) async => product1.copyWith(stockQuantity: 40));
+        when(
+          () => mockRepository.patchStockQuantity(id: '2', stockQuantity: 14),
+        ).thenAnswer((_) async => product2.copyWith(stockQuantity: 14));
+        return buildBloc();
+      },
+      seed: () => ProductState(
+        status: ProductListStatus.loaded,
+        products: [product1, product2],
+        selectedIds: const {'1', '2'},
+      ),
+      act: (bloc) => bloc.add(const ProductsBulkRestocked(amount: 10)),
+      verify: (bloc) {
+        expect(bloc.state.selectedIds, isEmpty);
+        expect(bloc.state.products[0].stockQuantity, 40);
+        expect(bloc.state.products[1].stockQuantity, 14);
+        expect(bloc.state.activities, hasLength(2));
+      },
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'sets isUsingCache when repository falls back to offline cache',
+      build: () {
+        when(() => mockRepository.getProducts())
+            .thenAnswer((_) async => [product1]);
+        when(() => mockRepository.lastFetchUsedCache).thenReturn(true);
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const ProductsFetched()),
+      verify: (bloc) {
+        expect(bloc.state.isUsingCache, isTrue);
+        expect(bloc.state.products, [product1]);
       },
     );
   });

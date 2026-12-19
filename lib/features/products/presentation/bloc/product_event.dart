@@ -183,6 +183,79 @@ final class ProductDeleteUndone extends ProductEvent {
   List<Object?> get props => [product];
 }
 
+// --- Quick POS Cart Events ---
+
+/// Adds 1 unit of [productId] to the POS checkout cart.
+final class CartItemAdded extends ProductEvent {
+  const CartItemAdded(this.productId);
+
+  final String productId;
+
+  @override
+  List<Object?> get props => [productId];
+}
+
+/// Sets the cart quantity for [productId] (removes if <= 0).
+final class CartItemQuantityChanged extends ProductEvent {
+  const CartItemQuantityChanged({
+    required this.productId,
+    required this.quantity,
+  });
+
+  final String productId;
+  final int quantity;
+
+  @override
+  List<Object?> get props => [productId, quantity];
+}
+
+/// Clears all items from the POS cart.
+final class CartCleared extends ProductEvent {
+  const CartCleared();
+}
+
+/// Completes POS checkout: deducts stock via PATCH and logs sale audit entries.
+final class PosCheckoutRequested extends ProductEvent {
+  const PosCheckoutRequested();
+}
+
+// --- Multi-Select Bulk Action Events ---
+
+/// Toggles selection of a single [productId].
+final class ProductSelectionToggled extends ProductEvent {
+  const ProductSelectionToggled(this.productId);
+
+  final String productId;
+
+  @override
+  List<Object?> get props => [productId];
+}
+
+/// Selects all currently filtered products, or clears if all are already selected.
+final class ProductsSelectAllToggled extends ProductEvent {
+  const ProductsSelectAllToggled();
+}
+
+/// Exits multi-select mode.
+final class ProductsSelectionCleared extends ProductEvent {
+  const ProductsSelectionCleared();
+}
+
+/// Restocks all selected products by [amount] units via PATCH.
+final class ProductsBulkRestocked extends ProductEvent {
+  const ProductsBulkRestocked({this.amount = 10});
+
+  final int amount;
+
+  @override
+  List<Object?> get props => [amount];
+}
+
+/// Deletes all selected products via DELETE.
+final class ProductsBulkDeleted extends ProductEvent {
+  const ProductsBulkDeleted();
+}
+
 /// Clears one-shot SnackBar feedback after display.
 final class ProductFeedbackCleared extends ProductEvent {
   const ProductFeedbackCleared();

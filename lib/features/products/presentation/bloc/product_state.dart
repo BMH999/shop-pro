@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/entities/stock_activity.dart';
 
 /// Lifecycle status of the inventory dashboard.
 enum ProductListStatus {
@@ -33,7 +34,11 @@ class ProductState extends Equatable {
   const ProductState({
     this.status = ProductListStatus.initial,
     this.dataSourceMode = DataSourceMode.liveApi,
+    this.isUsingCache = false,
     this.products = const [],
+    this.activities = const [],
+    this.cartItems = const {},
+    this.selectedIds = const {},
     this.searchQuery = '',
     this.stockFilter,
     this.categoryFilter,
@@ -48,10 +53,15 @@ class ProductState extends Equatable {
   });
 
   static const int defaultPageSize = 6;
+  static const double posTaxRate = 0.05;
 
   final ProductListStatus status;
   final DataSourceMode dataSourceMode;
+  final bool isUsingCache;
   final List<ProductEntity> products;
+  final List<StockActivity> activities;
+  final Map<String, int> cartItems;
+  final Set<String> selectedIds;
   final String searchQuery;
   final StockStatus? stockFilter;
   final ProductCategory? categoryFilter;
@@ -139,10 +149,44 @@ class ProductState extends Equatable {
   int get totalUnitsOnHand =>
       products.fold(0, (sum, p) => sum + p.stockQuantity);
 
+  // --- Multi-Select Getters ---
+  bool get isSelectionMode => selectedIds.isNotEmpty;
+
+  // --- POS Cart Getters ---
+  int get cartTotalItems =>
+      cartItems.values.fold(0, (sum, qty) => sum + qty);
+
+  List<({ProductEntity product, int quantity})> get cartLines {
+    final result = <({ProductEntity product, int quantity})>[];
+    for (final entry in cartItems.entries) {
+      final product = products.cast<ProductEntity?>().firstWhere(
+            (p) => p?.id == entry.key,
+            orElse: () => null,
+          );
+      if (product != null && entry.value > 0) {
+        result.add((product: product, quantity: entry.value));
+      }
+    }
+    return result;
+  }
+
+  double get cartSubtotal => cartLines.fold(
+        0.0,
+        (sum, line) => sum + (line.product.unitPrice * line.quantity),
+      );
+
+  double get cartTax => cartSubtotal * posTaxRate;
+
+  double get cartGrandTotal => cartSubtotal + cartTax;
+
   ProductState copyWith({
     ProductListStatus? status,
     DataSourceMode? dataSourceMode,
+    bool? isUsingCache,
     List<ProductEntity>? products,
+    List<StockActivity>? activities,
+    Map<String, int>? cartItems,
+    Set<String>? selectedIds,
     String? searchQuery,
     StockStatus? stockFilter,
     bool clearStockFilter = false,
@@ -162,7 +206,11 @@ class ProductState extends Equatable {
     return ProductState(
       status: status ?? this.status,
       dataSourceMode: dataSourceMode ?? this.dataSourceMode,
+      isUsingCache: isUsingCache ?? this.isUsingCache,
       products: products ?? this.products,
+      activities: activities ?? this.activities,
+      cartItems: cartItems ?? this.cartItems,
+      selectedIds: selectedIds ?? this.selectedIds,
       searchQuery: searchQuery ?? this.searchQuery,
       stockFilter:
           clearStockFilter ? null : (stockFilter ?? this.stockFilter),
@@ -183,7 +231,11 @@ class ProductState extends Equatable {
   List<Object?> get props => [
         status,
         dataSourceMode,
+        isUsingCache,
         products,
+        activities,
+        cartItems,
+        selectedIds,
         searchQuery,
         stockFilter,
         categoryFilter,

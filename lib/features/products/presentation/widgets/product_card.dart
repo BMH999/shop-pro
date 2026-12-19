@@ -14,6 +14,9 @@ class ProductCard extends StatelessWidget {
     required this.onTap,
     required this.onIncrementStock,
     required this.onDecrementStock,
+    this.onLongPress,
+    this.onAddToCart,
+    this.isSelected = false,
     this.onEdit,
     this.onDelete,
   });
@@ -22,6 +25,9 @@ class ProductCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onIncrementStock;
   final VoidCallback onDecrementStock;
+  final VoidCallback? onLongPress;
+  final VoidCallback? onAddToCart;
+  final bool isSelected;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -46,8 +52,18 @@ class ProductCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: isSelected
+              ? AppColors.red
+              : (isDark ? AppColors.darkBorder : AppColors.border),
+          width: isSelected ? 2.0 : 1.0,
+        ),
+      ),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -158,12 +174,41 @@ class ProductCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  _QuickStockStepper(
-                    quantity: product.stockQuantity,
-                    onDecrement:
-                        product.stockQuantity > 0 ? onDecrementStock : null,
-                    onIncrement: onIncrementStock,
-                  ),
+                  if (onAddToCart != null && !isSelected) ...[
+                    IconButton(
+                      tooltip: 'Add to POS cart',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 34,
+                      ),
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        backgroundColor: product.stockQuantity > 0
+                            ? AppColors.redTint
+                            : null,
+                      ),
+                      iconSize: 18,
+                      color: AppColors.red,
+                      onPressed:
+                          product.stockQuantity > 0 ? onAddToCart : null,
+                      icon: const Icon(Icons.add_shopping_cart_rounded),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (isSelected)
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.red,
+                      size: 24,
+                    )
+                  else
+                    _QuickStockStepper(
+                      quantity: product.stockQuantity,
+                      onDecrement:
+                          product.stockQuantity > 0 ? onDecrementStock : null,
+                      onIncrement: onIncrementStock,
+                    ),
                 ],
               ),
             ],

@@ -353,6 +353,74 @@ class InventoryAnalyticsPage extends StatelessWidget {
                           ),
                         );
                       }),
+                    const SizedBox(height: 20),
+
+                    // Stock Movement & Audit Log
+                    Text(
+                      'Recent Stock Activity',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (state.activities.isEmpty)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            'Sales, restocks, and edits will appear here.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Card(
+                        child: Column(
+                          children: state.activities.take(8).map((activity) {
+                            final sign = activity.delta > 0 ? '+' : '';
+                            final timeLabel = DateFormat('MMM d, h:mm a')
+                                .format(activity.timestamp.toLocal());
+                            return ListTile(
+                              dense: true,
+                              leading: CircleAvatar(
+                                radius: 16,
+                                backgroundColor: AppColors.redTint,
+                                child: Icon(
+                                  activity.delta < 0
+                                      ? Icons.south_east_rounded
+                                      : Icons.north_east_rounded,
+                                  size: 16,
+                                  color: AppColors.red,
+                                ),
+                              ),
+                              title: Text(
+                                activity.productName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${activity.type.label} • $timeLabel',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Text(
+                                '$sign${activity.delta}',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: activity.delta < 0
+                                      ? AppColors.red
+                                      : theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
                   ],
                 ),
               ),

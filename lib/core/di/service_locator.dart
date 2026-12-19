@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/products/data/datasources/product_demo_datasource.dart';
+import '../../features/products/data/datasources/product_local_cache_datasource.dart';
 import '../../features/products/data/datasources/product_remote_datasource.dart';
 import '../../features/products/data/repositories/product_repository_impl.dart';
 import '../../features/products/domain/repositories/product_repository.dart';
@@ -33,10 +34,14 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton<ProductDemoDataSource>(
     () => ProductDemoDataSource(),
   );
+  sl.registerLazySingleton<ProductLocalCacheDataSource>(
+    () => ProductLocalCacheDataSource(sl()),
+  );
   sl.registerLazySingleton<ProductRepository>(
     () => ProductRepositoryImpl(
       remoteDataSource: sl(),
       demoDataSource: sl(),
+      localCache: sl(),
       apiConfig: sl(),
     ),
   );

@@ -1,4 +1,5 @@
 import '../entities/product_entity.dart';
+import '../entities/stock_activity.dart';
 
 /// Input payload for creating a new product record.
 class CreateProductParams {
@@ -45,4 +46,10 @@ abstract interface class ProductRepository {
   Future<void> deleteProduct(String id);
 
   Future<void> resetDemoData();
+
+  bool get lastFetchUsedCache;
+
+  List<StockActivity> getActivities();
+
+  Future<void> saveActivities(List<StockActivity> activities);
 }
