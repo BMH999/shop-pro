@@ -14,15 +14,12 @@ class ThemeCubit extends Cubit<ThemeMode> {
     return switch (stored) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
+      _ => ThemeMode.light,
     };
   }
 
   Future<void> toggleTheme(Brightness currentPlatformBrightness) async {
-    final isCurrentlyDark = state == ThemeMode.dark ||
-        (state == ThemeMode.system &&
-            currentPlatformBrightness == Brightness.dark);
-    final next = isCurrentlyDark ? ThemeMode.light : ThemeMode.dark;
+    final next = state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     await _prefs.setString(_storageKey, next.name);
     emit(next);
   }

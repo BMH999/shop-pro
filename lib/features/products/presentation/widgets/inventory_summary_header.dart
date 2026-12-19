@@ -1,7 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 
 /// Executive inventory KPI strip styled strictly in Deep Red (`#D62828`)
@@ -31,9 +30,8 @@ class InventorySummaryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final bannerFill = isDark ? AppColors.warmCream : AppColors.deepRed;
-    final bannerInk = isDark ? AppColors.deepRed : AppColors.warmCream;
+    final bannerFill = theme.colorScheme.primary;
+    final bannerInk = theme.colorScheme.onPrimary;
     final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
 
     return Column(
@@ -177,13 +175,10 @@ class _KpiTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final fill = isSelected
-        ? (isDark ? AppColors.warmCream : AppColors.deepRed)
-        : (isDark ? AppColors.deepRed : AppColors.warmCream);
-    final ink = isSelected
-        ? (isDark ? AppColors.deepRed : AppColors.warmCream)
-        : (isDark ? AppColors.warmCream : AppColors.deepRed);
+    final canvas = theme.colorScheme.surface;
+    final fillColor = theme.colorScheme.primary;
+    final fill = isSelected ? fillColor : canvas;
+    final ink = isSelected ? canvas : fillColor;
 
     return InkWell(
       onTap: onTap,
@@ -195,8 +190,7 @@ class _KpiTile extends StatelessWidget {
           color: fill,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: (isDark ? AppColors.warmCream : AppColors.deepRed)
-                .withValues(alpha: isSelected ? 1.0 : 0.28),
+            color: fillColor.withValues(alpha: isSelected ? 1.0 : 0.32),
             width: isSelected ? 1.6 : 1.1,
           ),
         ),

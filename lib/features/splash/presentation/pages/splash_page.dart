@@ -74,7 +74,7 @@ class _SplashPageState extends State<SplashPage>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppColors.deepRed,
+      backgroundColor: AppColors.warmCream,
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -92,7 +92,7 @@ class _SplashPageState extends State<SplashPage>
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(
-                        color: AppColors.warmCream.withValues(alpha: 0.45),
+                        color: AppColors.deepRed.withValues(alpha: 0.35),
                         width: 2,
                       ),
                     ),
@@ -115,7 +115,7 @@ class _SplashPageState extends State<SplashPage>
                 Text(
                   'ShopPro Inventory',
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: AppColors.warmCream,
+                    color: AppColors.deepRed,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,
                   ),
@@ -124,7 +124,7 @@ class _SplashPageState extends State<SplashPage>
                 Text(
                   'Smart SME POS & Stock Control',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.warmCream.withValues(alpha: 0.85),
+                    color: AppColors.deepRed.withValues(alpha: 0.8),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -134,14 +134,14 @@ class _SplashPageState extends State<SplashPage>
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: AppColors.warmCream,
+                    color: AppColors.deepRed,
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   'Powered by BLoC & Beeceptor REST API',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: AppColors.warmCream.withValues(alpha: 0.7),
+                    color: AppColors.deepRed.withValues(alpha: 0.65),
                     letterSpacing: 0.3,
                   ),
                 ),

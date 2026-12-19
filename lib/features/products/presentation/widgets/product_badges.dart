@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 
 /// Two-tone stock status badge strictly using [AppColors.deepRed] & [AppColors.warmCream].
@@ -16,29 +15,29 @@ class StockStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
-    final inverted = onDarkSurface || isDarkTheme;
+    final theme = Theme.of(context);
+    final canvas = theme.colorScheme.surface;
+    final fill = theme.colorScheme.primary;
+    final bgBase = onDarkSurface ? fill : canvas;
+    final fgBase = onDarkSurface ? canvas : fill;
 
     final (bg, fg, border, icon) = switch (status) {
       StockStatus.inStock => (
-          inverted ? AppColors.warmCream : AppColors.warmCream,
-          AppColors.deepRed,
-          AppColors.deepRed.withValues(alpha: 0.45),
+          bgBase,
+          fgBase,
+          fgBase.withValues(alpha: 0.45),
           Icons.check_circle_rounded,
         ),
       StockStatus.lowStock => (
-          inverted
-              ? AppColors.warmCream.withValues(alpha: 0.18)
-              : AppColors.deepRed.withValues(alpha: 0.12),
-          inverted ? AppColors.warmCream : AppColors.deepRed,
-          (inverted ? AppColors.warmCream : AppColors.deepRed)
-              .withValues(alpha: 0.45),
+          fgBase.withValues(alpha: 0.14),
+          fgBase,
+          fgBase.withValues(alpha: 0.45),
           Icons.warning_amber_rounded,
         ),
       StockStatus.outOfStock => (
-          inverted ? AppColors.warmCream : AppColors.deepRed,
-          inverted ? AppColors.deepRed : AppColors.warmCream,
-          inverted ? AppColors.warmCream : AppColors.deepRed,
+          fgBase,
+          bgBase,
+          fgBase,
           Icons.error_outline_rounded,
         ),
     };
