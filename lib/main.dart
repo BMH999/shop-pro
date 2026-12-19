@@ -5,9 +5,9 @@ import 'core/bloc/app_bloc_observer.dart';
 import 'core/config/api_config.dart';
 import 'core/di/service_locator.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_cubit.dart';
 import 'features/products/presentation/bloc/product_bloc.dart';
-import 'features/products/presentation/bloc/product_event.dart';
-import 'features/products/presentation/pages/product_list_page.dart';
+import 'features/splash/presentation/pages/splash_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,15 +21,22 @@ class ShopProInventoryApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'ShopPro Inventory — POS & Stock CRUD',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-      home: BlocProvider<ProductBloc>(
-        create: (_) => sl<ProductBloc>()..add(const ProductsFetched()),
-        child: ProductListPage(apiConfig: sl<ApiConfig>()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<ThemeCubit>(create: (_) => sl<ThemeCubit>()),
+        BlocProvider<ProductBloc>(create: (_) => sl<ProductBloc>()),
+      ],
+      child: BlocBuilder<ThemeCubit, ThemeMode>(
+        builder: (context, themeMode) {
+          return MaterialApp(
+            title: 'ShopPro Inventory — POS & Stock CRUD',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeMode,
+            home: SplashPage(apiConfig: sl<ApiConfig>()),
+          );
+        },
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../../features/products/domain/repositories/product_repository.dart';
 import '../../features/products/presentation/bloc/product_bloc.dart';
 import '../config/api_config.dart';
 import '../network/dio_client.dart';
+import '../theme/theme_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -18,6 +19,7 @@ Future<void> initServiceLocator() async {
   final sharedPreferences = await SharedPreferences.getInstance();
   sl.registerLazySingleton<SharedPreferences>(() => sharedPreferences);
   sl.registerLazySingleton<ApiConfig>(() => ApiConfig(sl()));
+  sl.registerLazySingleton<ThemeCubit>(() => ThemeCubit(sl()));
   sl.registerLazySingleton<DioClient>(() => DioClient());
   sl.registerLazySingleton<Dio>(() => sl<DioClient>().dio);
 

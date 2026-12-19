@@ -6,69 +6,43 @@ A senior-level Flutter CRUD application modeled after **SME Retail, POS, and Bus
 
 ## Key Features
 
+- **Custom App Logo & Branded Animated Splash Screen**: Generated Android, iOS, and Web launcher icons (`assets/icon/app_icon.png`) + animated Deep Navy & Gold `SplashPage` that pre-fetches data before transitioning into the dashboard.
 - **Full REST CRUD Lifecycle (`GET`, `GET /:id`, `POST`, `PUT /:id`, `PATCH /:id`, `DELETE /:id`)** integrated with Beeceptor's Free CRUD API (`/api/products`).
-- **BLoC State Management (`flutter_bloc` + `equatable`)** using Dart 3 `sealed class` events, immutable states, and a debug `BlocObserver`.
-- **Optimistic UI Updates with Automatic Rollback**:
+- **Interactive Demo Data Mode & Live API Switcher**:
+  - Preloaded with **14 realistic SME retail & POS items** out-of-the-box so evaluators can test full CRUD, pagination, margin analytics, and filters immediately offline.
+  - Tap the **`DEMO` / `LIVE API`** pill in the AppBar to connect any Beeceptor CRUD URL at runtime (or pass `--dart-define=API_BASE_URL=...`).
+- **BLoC State Management (`flutter_bloc` + `equatable`)** using Dart 3 `sealed class` events, immutable states, `ThemeCubit` (Light/Dark persistence), and a debug `BlocObserver`.
+- **Pull-to-Refresh, Infinite-Scroll Pagination & Skeleton Loading**:
+  - Deterministic `Completer`-backed `RefreshIndicator`.
+  - Infinite-scroll pagination (`ScrollController` + Load More footer showing visible vs total count).
+  - Animated pulsing skeleton loader (`InventorySkeletonLoader`).
+- **Optimistic UI Updates, Undo Delete & Quick Restock**:
   - Instant `+1 / -1` (and `+5 / -5` in detail view) stock adjustments via `PATCH` with automatic rollback on API failure.
-  - Optimistic swipe-to-delete via `DELETE` with confirmation dialog and rollback on error.
-- **SME Retail / POS Business Logic**:
-  - Real-time **Total Inventory Valuation** & **Units on Hand** KPI banner.
-  - Derived **Stock Health** (`In Stock`, `Low Stock`, `Out of Stock`) based on per-product low-stock thresholds.
-  - Live **Gross Profit Margin %** calculation from Selling Price & Unit Cost (both in the catalog and live inside the Create/Edit form).
-  - Multi-criteria **Search** (Name, SKU, Supplier), **Category** & **Stock Status** filters, and **Sorting** (Newest, Name, Price, Low Stock first).
-  - One-click **Load 3 Sample Products** seeder for testing against a fresh Beeceptor endpoint.
-- **Flexible Endpoint Configuration**:
-  - Pass a Beeceptor URL at build/run time via `--dart-define=API_BASE_URL=...`
-  - Or switch endpoints at runtime via the in-app **API Settings** dialog (persisted with `shared_preferences`).
-- **Typed Error Handling**: Gracefully handles timeouts, offline errors, 404s, 429 Beeceptor free-tier rate limits, and unconfigured Beeceptor subdomains.
-- **Automated Test Suite**: Unit tests (Model & RemoteDataSource), `bloc_test` state transition & rollback tests, and Widget tests.
-
----
-
-## Architecture
-
-```text
-lib/
-├── core/
-│   ├── bloc/app_bloc_observer.dart           # Debug BLoC event/error observer
-│   ├── config/api_config.dart                # Beeceptor endpoint config (--dart-define + SharedPreferences)
-│   ├── di/service_locator.dart               # GetIt dependency injection container
-│   ├── error/api_exception.dart              # Typed domain/network exceptions
-│   ├── network/dio_client.dart               # Dio setup, interceptors, and error mapper
-│   └── theme/app_theme.dart                  # Material 3 light & dark themes (Navy + Gold)
-├── features/products/
-│   ├── domain/
-│   │   ├── entities/product_entity.dart      # Immutable ProductEntity, margin & stock health logic
-│   │   └── repositories/product_repository.dart
-│   ├── data/
-│   │   ├── datasources/product_remote_datasource.dart
-│   │   ├── models/product_model.dart         # Defensive JSON serialization for schema-flexible Beeceptor APIs
-│   │   └── repositories/product_repository_impl.dart
-│   └── presentation/
-│       ├── bloc/                             # ProductBloc, sealed ProductEvent, immutable ProductState
-│       ├── pages/                            # ProductListPage, ProductDetailPage
-│       └── widgets/                          # ProductCard, ProductFormSheet, InventorySummaryHeader, ApiSettingsDialog
-└── main.dart
-```
+  - One-tap **Quick Restock to Optimal** button for Low/Out-of-Stock items.
+  - Swipe-to-delete with confirmation dialog, rollback on error, and **UNDO** SnackBar action.
+- **Rich Product Details & Business Tools**:
+  - Hero banner, copy-to-clipboard SKU & Resource ID, Stock Health progress bar, 2×2 Financial Insights (Price, Cost, Unit Profit + Gross Margin %, Stock Value), **Duplicate Product (`-COPY`)**, and **Export CSV to Clipboard**.
+- **Automated Test Suite**: 23 unit, datasource, `bloc_test`, and widget tests.
 
 ---
 
 ## Setup & Running
 
-### 1. Create a Free Beeceptor CRUD API Endpoint
-1. Visit [https://beeceptor.com/crud-api/](https://beeceptor.com/crud-api/).
-2. Create an instant CRUD API for resource `/api/products` (e.g., `https://<your-id>.free.beeceptor.com/api/products`).
-
-### 2. Install Dependencies & Run
+### 1. Run Immediately (Interactive Demo Mode)
 ```bash
 flutter pub get
+flutter run
+```
 
-# Run with your Beeceptor CRUD API URL:
+### 2. Run Connected to Your Beeceptor CRUD API
+1. Create a free instant CRUD endpoint at [https://beeceptor.com/crud-api/](https://beeceptor.com/crud-api/) (e.g., `/api/products`).
+2. Run with your generated URL:
+```bash
 flutter run --dart-define=API_BASE_URL=https://<your-id>.free.beeceptor.com/api/products
 ```
-> You can also launch the app directly with `flutter run` and paste your Beeceptor URL into the in-app **API Settings** (`API` icon in the top-right AppBar).
+> Or tap the **`DEMO` / `LIVE API`** pill in the AppBar to switch at runtime.
 
-### 3. Run Static Analysis & Tests
+### 3. Static Analysis & Tests
 ```bash
 flutter analyze
 flutter test

@@ -7,6 +7,7 @@ import 'package:crud_api_integration/features/products/presentation/bloc/product
 import 'package:crud_api_integration/features/products/presentation/bloc/product_event.dart';
 import 'package:crud_api_integration/features/products/presentation/bloc/product_state.dart';
 import 'package:crud_api_integration/features/products/presentation/pages/product_list_page.dart';
+import 'package:crud_api_integration/features/products/presentation/widgets/inventory_skeleton_loader.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,14 +39,14 @@ void main() {
     );
   }
 
-  testWidgets('renders CircularProgressIndicator while loading',
+  testWidgets('renders InventorySkeletonLoader while loading',
       (tester) async {
     when(() => mockBloc.state)
         .thenReturn(const ProductState(status: ProductListStatus.loading));
 
     await tester.pumpWidget(buildSubject());
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(InventorySkeletonLoader), findsOneWidget);
   });
 
   testWidgets('renders ShopPro product catalog, valuation, and stock badges',

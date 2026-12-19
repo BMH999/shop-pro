@@ -1,19 +1,25 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
+import '../../../../core/theme/theme_cubit.dart';
 import '../../domain/entities/product_entity.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
 import '../widgets/api_settings_dialog.dart';
+import '../widgets/inventory_skeleton_loader.dart';
 import '../widgets/inventory_summary_header.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_form_sheet.dart';
 import 'product_detail_page.dart';
 
-/// Main ShopPro Inventory dashboard backed by Beeceptor's Free CRUD REST API.
+/// Main ShopPro Inventory dashboard with pull-to-refresh, infinite-scroll
+/// pagination, skeleton loading, undo delete, CSV export, and dark mode toggle.
 class ProductListPage extends StatefulWidget {
   const ProductListPage({
     super.key,
@@ -28,11 +34,41 @@ class ProductListPage extends StatefulWidget {
 
 class _ProductListPageState extends State<ProductListPage> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
 
   @override
   void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 220) {
+      final bloc = context.read<ProductBloc>();
+      if (bloc.state.hasMore && !bloc.state.isLoadingMore) {
+        bloc.add(const ProductsLoadMoreRequested());
+      }
+    }
+  }
+
+  Future<void> _handleRefresh() async {
+    final completer = Completer<void>();
+    context.read<ProductBloc>().add(ProductsRefreshed(completer: completer));
+    return completer.future.timeout(
+      const Duration(seconds: 15),
+      onTimeout: () {},
+    );
   }
 
   Future<void> _openCreateSheet() async {
@@ -56,7 +92,7 @@ class _ProductListPageState extends State<ProductListPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Product'),
         content: Text(
-          'Delete "${product.name}" (${product.sku})? This action cannot be undone.',
+          'Delete "${product.name}" (${product.sku})? You can still undo right after.',
         ),
         actions: [
           TextButton(
@@ -93,9 +129,34 @@ class _ProductListPageState extends State<ProductListPage> {
     );
   }
 
+  Future<void> _exportCsvToClipboard(List<ProductEntity> items) async {
+    final buffer = StringBuffer(
+      'SKU,Name,Category,UnitPrice,CostPrice,Margin%,Stock,Status,Supplier\n',
+    );
+    for (final p in items) {
+      final safeName = p.name.replaceAll('"', '""');
+      final safeSupplier = p.supplier.replaceAll('"', '""');
+      buffer.writeln(
+        '${p.sku},"$safeName",${p.category.label},${p.unitPrice.toStringAsFixed(2)},${p.costPrice.toStringAsFixed(2)},${p.profitMarginPercent.toStringAsFixed(1)}%,${p.stockQuantity},${p.stockStatus.label},"$safeSupplier"',
+      );
+    }
+    await Clipboard.setData(ClipboardData(text: buffer.toString()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Exported ${items.length} products as CSV to clipboard'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final themeCubit = context.read<ThemeCubit?>();
 
     return BlocConsumer<ProductBloc, ProductState>(
       listenWhen: (previous, current) =>
@@ -104,6 +165,7 @@ class _ProductListPageState extends State<ProductListPage> {
         final feedback = state.feedback;
         if (feedback == null) return;
 
+        final undoProduct = feedback.undoProduct;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
@@ -112,23 +174,63 @@ class _ProductListPageState extends State<ProductListPage> {
               behavior: SnackBarBehavior.floating,
               backgroundColor:
                   feedback.isError ? theme.colorScheme.error : null,
+              action: undoProduct != null
+                  ? SnackBarAction(
+                      label: 'UNDO',
+                      onPressed: () {
+                        context
+                            .read<ProductBloc>()
+                            .add(ProductDeleteUndone(undoProduct));
+                      },
+                    )
+                  : null,
             ),
           );
 
         context.read<ProductBloc>().add(const ProductFeedbackCleared());
       },
       builder: (context, state) {
-        final filtered = state.filteredProducts;
+        final allFiltered = state.filteredProducts;
+        final visibleItems = state.paginatedProducts;
 
         return Scaffold(
           appBar: AppBar(
-            title: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            title: Row(
               children: [
-                Text('ShopPro Inventory'),
-                Text(
-                  'SME POS & Stock Manager',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/icon/app_icon.png',
+                    width: 30,
+                    height: 30,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(
+                      width: 30,
+                      height: 30,
+                      color: theme.colorScheme.primary,
+                      child: const Icon(
+                        Icons.inventory_2_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('ShopPro Inventory', overflow: TextOverflow.ellipsis),
+                      Text(
+                        'SME POS & Stock Manager',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -140,38 +242,86 @@ class _ProductListPageState extends State<ProductListPage> {
                   onTap: () => _openApiSettings(state.dataSourceMode),
                 ),
               ),
-              PopupMenuButton<ProductSortOption>(
-                tooltip: 'Sort inventory',
-                icon: const Icon(Icons.sort_rounded),
-                initialValue: state.sortOption,
-                onSelected: (option) {
-                  context.read<ProductBloc>().add(ProductsSortChanged(option));
+              if (themeCubit != null)
+                IconButton(
+                  tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                  icon: Icon(
+                    isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                  ),
+                  onPressed: () => themeCubit.toggleTheme(
+                    MediaQuery.platformBrightnessOf(context),
+                  ),
+                ),
+              PopupMenuButton<String>(
+                tooltip: 'Sort & Export',
+                icon: const Icon(Icons.more_vert_rounded),
+                onSelected: (value) {
+                  if (value == 'export_csv') {
+                    _exportCsvToClipboard(allFiltered);
+                    return;
+                  }
+                  if (value == 'refresh') {
+                    context.read<ProductBloc>().add(const ProductsRefreshed());
+                    return;
+                  }
+                  final sort = ProductSortOption.values.firstWhere(
+                    (o) => o.name == value,
+                    orElse: () => state.sortOption,
+                  );
+                  context.read<ProductBloc>().add(ProductsSortChanged(sort));
                 },
-                itemBuilder: (context) => ProductSortOption.values
-                    .map(
-                      (option) => PopupMenuItem(
-                        value: option,
-                        child: Row(
-                          children: [
-                            Icon(
-                              state.sortOption == option
-                                  ? Icons.radio_button_checked
-                                  : Icons.radio_button_off,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(option.label),
-                          ],
-                        ),
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    enabled: false,
+                    child: Text(
+                      'SORT INVENTORY',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
                       ),
-                    )
-                    .toList(),
-              ),
-              IconButton(
-                tooltip: 'Refresh',
-                icon: const Icon(Icons.refresh_rounded),
-                onPressed: () =>
-                    context.read<ProductBloc>().add(const ProductsRefreshed()),
+                    ),
+                  ),
+                  ...ProductSortOption.values.map(
+                    (option) => PopupMenuItem(
+                      value: option.name,
+                      child: Row(
+                        children: [
+                          Icon(
+                            state.sortOption == option
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_off,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(option.label),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const PopupMenuDivider(),
+                  PopupMenuItem(
+                    value: 'export_csv',
+                    enabled: allFiltered.isNotEmpty,
+                    child: const Row(
+                      children: [
+                        Icon(Icons.download_rounded, size: 18),
+                        SizedBox(width: 8),
+                        Text('Export CSV (Clipboard)'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'refresh',
+                    child: Row(
+                      children: [
+                        Icon(Icons.refresh_rounded, size: 18),
+                        SizedBox(width: 8),
+                        Text('Refresh Now'),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ],
             bottom: state.isSubmitting
@@ -279,7 +429,12 @@ class _ProductListPageState extends State<ProductListPage> {
                       ),
                     ),
                     Expanded(
-                      child: _buildBody(context, state, filtered),
+                      child: _buildBody(
+                        context,
+                        state,
+                        allFiltered,
+                        visibleItems,
+                      ),
                     ),
                   ],
                 ),
@@ -294,11 +449,12 @@ class _ProductListPageState extends State<ProductListPage> {
   Widget _buildBody(
     BuildContext context,
     ProductState state,
-    List<ProductEntity> filtered,
+    List<ProductEntity> allFiltered,
+    List<ProductEntity> visibleItems,
   ) {
     if (state.status == ProductListStatus.initial ||
         state.status == ProductListStatus.loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const InventorySkeletonLoader();
     }
 
     if (state.status == ProductListStatus.failure) {
@@ -313,11 +469,9 @@ class _ProductListPageState extends State<ProductListPage> {
       );
     }
 
-    if (filtered.isEmpty) {
+    if (allFiltered.isEmpty) {
       return RefreshIndicator(
-        onRefresh: () async {
-          context.read<ProductBloc>().add(const ProductsRefreshed());
-        },
+        onRefresh: _handleRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(32),
@@ -345,7 +499,7 @@ class _ProductListPageState extends State<ProductListPage> {
             Text(
               state.hasActiveFilters
                   ? 'Try adjusting your search query or filters.'
-                  : 'Add a product manually or load sample retail POS items to test Beeceptor CRUD right away.',
+                  : 'Add a product manually or load sample retail POS items to test right away.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -371,18 +525,27 @@ class _ProductListPageState extends State<ProductListPage> {
     }
 
     return RefreshIndicator(
-      onRefresh: () async {
-        final bloc = context.read<ProductBloc>();
-        bloc.add(const ProductsRefreshed());
-        await bloc.stream.first;
-      },
+      onRefresh: _handleRefresh,
       child: ListView.separated(
+        controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-        itemCount: filtered.length,
+        itemCount: visibleItems.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
-          final product = filtered[index];
+          if (index == visibleItems.length) {
+            return _PaginationFooter(
+              visibleCount: visibleItems.length,
+              totalCount: allFiltered.length,
+              hasMore: state.hasMore,
+              isLoadingMore: state.isLoadingMore,
+              onLoadMore: () => context
+                  .read<ProductBloc>()
+                  .add(const ProductsLoadMoreRequested()),
+            );
+          }
+
+          final product = visibleItems[index];
           return Dismissible(
             key: ValueKey('product_${product.id}'),
             direction: DismissDirection.endToStart,
@@ -434,6 +597,58 @@ class _ProductListPageState extends State<ProductListPage> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _PaginationFooter extends StatelessWidget {
+  const _PaginationFooter({
+    required this.visibleCount,
+    required this.totalCount,
+    required this.hasMore,
+    required this.isLoadingMore,
+    required this.onLoadMore,
+  });
+
+  final int visibleCount;
+  final int totalCount;
+  final bool hasMore;
+  final bool isLoadingMore;
+  final VoidCallback onLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        children: [
+          if (isLoadingMore)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+            )
+          else if (hasMore)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton.icon(
+                onPressed: onLoadMore,
+                icon: const Icon(Icons.expand_more_rounded, size: 18),
+                label: Text('Load More (${totalCount - visibleCount} left)'),
+              ),
+            ),
+          Text(
+            'Showing $visibleCount of $totalCount products',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

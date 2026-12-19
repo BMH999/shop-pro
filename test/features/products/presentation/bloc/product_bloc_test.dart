@@ -256,5 +256,42 @@ void main() {
         expect(bloc.state.products, hasLength(2));
       },
     );
+
+    blocTest<ProductBloc, ProductState>(
+      'paginates filtered products and loads next page on ProductsLoadMoreRequested',
+      build: buildBloc,
+      seed: () => ProductState(
+        status: ProductListStatus.loaded,
+        products: List.generate(
+          10,
+          (i) => product1.copyWith(id: 'id-$i', sku: 'SKU-$i'),
+        ),
+        pageSize: 4,
+        visibleCount: 4,
+      ),
+      act: (bloc) => bloc.add(const ProductsLoadMoreRequested()),
+      wait: const Duration(milliseconds: 300),
+      verify: (bloc) {
+        expect(bloc.state.visibleCount, 8);
+        expect(bloc.state.paginatedProducts, hasLength(8));
+        expect(bloc.state.hasMore, isTrue);
+      },
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'restores deleted product on ProductDeleteUndone',
+      build: () {
+        when(() => mockRepository.createProduct(any()))
+            .thenAnswer((_) async => product1);
+        return buildBloc();
+      },
+      seed: () =>
+          ProductState(status: ProductListStatus.loaded, products: [product2]),
+      act: (bloc) => bloc.add(ProductDeleteUndone(product1)),
+      verify: (bloc) {
+        expect(bloc.state.products, hasLength(2));
+        expect(bloc.state.products.first.sku, 'BEV-1001');
+      },
+    );
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/config/api_config.dart';
@@ -18,8 +20,18 @@ final class ProductsFetched extends ProductEvent {
 }
 
 /// Pull-to-refresh reload preserving list visibility during refresh.
+///
+/// Accepts an optional [completer] so `RefreshIndicator` dismisses cleanly
+/// even when the refreshed list matches the previous state.
 final class ProductsRefreshed extends ProductEvent {
-  const ProductsRefreshed();
+  const ProductsRefreshed({this.completer});
+
+  final Completer<void>? completer;
+}
+
+/// Loads the next page of filtered products (infinite scroll / pagination).
+final class ProductsLoadMoreRequested extends ProductEvent {
+  const ProductsLoadMoreRequested();
 }
 
 /// Creates a new product via `POST`.
@@ -159,6 +171,16 @@ final class ProductDuplicated extends ProductEvent {
 
   @override
   List<Object?> get props => [source];
+}
+
+/// Restores a recently deleted product when the user taps UNDO.
+final class ProductDeleteUndone extends ProductEvent {
+  const ProductDeleteUndone(this.product);
+
+  final ProductEntity product;
+
+  @override
+  List<Object?> get props => [product];
 }
 
 /// Clears one-shot SnackBar feedback after display.

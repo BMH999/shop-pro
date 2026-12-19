@@ -19,10 +19,12 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       : super(ProductState(dataSourceMode: _apiConfig.mode)) {
     on<ProductsFetched>(_onProductsFetched);
     on<ProductsRefreshed>(_onProductsRefreshed);
+    on<ProductsLoadMoreRequested>(_onLoadMoreRequested);
     on<ProductCreated>(_onProductCreated);
     on<ProductUpdated>(_onProductUpdated);
     on<ProductStockAdjusted>(_onProductStockAdjusted);
     on<ProductDeleted>(_onProductDeleted);
+    on<ProductDeleteUndone>(_onProductDeleteUndone);
     on<DemoProductsSeeded>(_onDemoProductsSeeded);
     on<ProductsSearchChanged>(_onSearchChanged);
     on<ProductsStockFilterChanged>(_onStockFilterChanged);
@@ -57,6 +59,8 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         state.copyWith(
           status: ProductListStatus.loaded,
           products: products,
+          visibleCount: state.pageSize,
+          isLoadingMore: false,
           clearError: true,
         ),
       );
@@ -89,6 +93,8 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         state.copyWith(
           status: ProductListStatus.loaded,
           products: products,
+          visibleCount: state.pageSize,
+          isLoadingMore: false,
           clearError: true,
           clearFeedback: true,
         ),
@@ -118,7 +124,29 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
           ),
         ),
       );
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
     }
+  }
+
+  Future<void> _onLoadMoreRequested(
+    ProductsLoadMoreRequested event,
+    Emitter<ProductState> emit,
+  ) async {
+    if (state.isLoadingMore || !state.hasMore) return;
+
+    emit(state.copyWith(isLoadingMore: true, clearFeedback: true));
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+
+    final nextVisible = state.visibleCount + state.pageSize;
+    emit(
+      state.copyWith(
+        visibleCount: nextVisible,
+        isLoadingMore: false,
+      ),
+    );
   }
 
   Future<void> _onProductCreated(
@@ -258,6 +286,10 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     Emitter<ProductState> emit,
   ) async {
     final previous = List<ProductEntity>.from(state.products);
+    final deleted = previous.cast<ProductEntity?>().firstWhere(
+          (p) => p?.id == event.productId,
+          orElse: () => null,
+        );
     final remaining = previous.where((p) => p.id != event.productId).toList();
 
     emit(state.copyWith(products: remaining, clearFeedback: true));
@@ -266,7 +298,12 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       await _repository.deleteProduct(event.productId);
       emit(
         state.copyWith(
-          feedback: const ProductFeedback(message: 'Product removed'),
+          feedback: ProductFeedback(
+            message: deleted != null
+                ? 'Removed "${deleted.name}"'
+                : 'Product removed',
+            undoProduct: deleted,
+          ),
         ),
       );
     } on ApiException catch (e) {
@@ -282,6 +319,54 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
           products: previous,
           feedback: ProductFeedback(
             message: 'Failed to delete product: $e',
+            isError: true,
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onProductDeleteUndone(
+    ProductDeleteUndone event,
+    Emitter<ProductState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true, clearFeedback: true));
+    try {
+      final p = event.product;
+      final restored = await _repository.createProduct(
+        CreateProductParams(
+          sku: p.sku,
+          name: p.name,
+          category: p.category,
+          unitPrice: p.unitPrice,
+          costPrice: p.costPrice,
+          stockQuantity: p.stockQuantity,
+          lowStockThreshold: p.lowStockThreshold,
+          supplier: p.supplier,
+          description: p.description,
+        ),
+      );
+      emit(
+        state.copyWith(
+          status: ProductListStatus.loaded,
+          products: [restored, ...state.products],
+          isSubmitting: false,
+          feedback: ProductFeedback(message: 'Restored "${restored.name}"'),
+        ),
+      );
+    } on ApiException catch (e) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedback: ProductFeedback(message: e.message, isError: true),
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedback: ProductFeedback(
+            message: 'Failed to restore product: $e',
             isError: true,
           ),
         ),
@@ -371,7 +456,13 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     ProductsSearchChanged event,
     Emitter<ProductState> emit,
   ) {
-    emit(state.copyWith(searchQuery: event.query, clearFeedback: true));
+    emit(
+      state.copyWith(
+        searchQuery: event.query,
+        visibleCount: state.pageSize,
+        clearFeedback: true,
+      ),
+    );
   }
 
   void _onStockFilterChanged(
@@ -382,6 +473,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       state.copyWith(
         stockFilter: event.stockStatus,
         clearStockFilter: event.stockStatus == null,
+        visibleCount: state.pageSize,
         clearFeedback: true,
       ),
     );
@@ -395,6 +487,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       state.copyWith(
         categoryFilter: event.category,
         clearCategoryFilter: event.category == null,
+        visibleCount: state.pageSize,
         clearFeedback: true,
       ),
     );
@@ -404,7 +497,13 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     ProductsSortChanged event,
     Emitter<ProductState> emit,
   ) {
-    emit(state.copyWith(sortOption: event.sortOption, clearFeedback: true));
+    emit(
+      state.copyWith(
+        sortOption: event.sortOption,
+        visibleCount: state.pageSize,
+        clearFeedback: true,
+      ),
+    );
   }
 
   void _onFiltersCleared(
@@ -416,6 +515,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         searchQuery: '',
         clearStockFilter: true,
         clearCategoryFilter: true,
+        visibleCount: state.pageSize,
         clearFeedback: true,
       ),
     );

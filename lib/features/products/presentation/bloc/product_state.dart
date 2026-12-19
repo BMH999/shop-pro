@@ -12,18 +12,20 @@ enum ProductListStatus {
   failure,
 }
 
-/// One-shot transient SnackBar feedback.
+/// One-shot transient SnackBar feedback, optionally carrying an UNDO payload.
 class ProductFeedback extends Equatable {
   const ProductFeedback({
     required this.message,
     this.isError = false,
+    this.undoProduct,
   });
 
   final String message;
   final bool isError;
+  final ProductEntity? undoProduct;
 
   @override
-  List<Object?> get props => [message, isError];
+  List<Object?> get props => [message, isError, undoProduct];
 }
 
 /// Immutable state managed by [ProductBloc].
@@ -36,11 +38,16 @@ class ProductState extends Equatable {
     this.stockFilter,
     this.categoryFilter,
     this.sortOption = ProductSortOption.newest,
+    this.pageSize = defaultPageSize,
+    this.visibleCount = defaultPageSize,
+    this.isLoadingMore = false,
     this.isSubmitting = false,
     this.errorMessage,
     this.errorType,
     this.feedback,
   });
+
+  static const int defaultPageSize = 6;
 
   final ProductListStatus status;
   final DataSourceMode dataSourceMode;
@@ -49,6 +56,9 @@ class ProductState extends Equatable {
   final StockStatus? stockFilter;
   final ProductCategory? categoryFilter;
   final ProductSortOption sortOption;
+  final int pageSize;
+  final int visibleCount;
+  final bool isLoadingMore;
   final bool isSubmitting;
   final String? errorMessage;
   final ApiErrorType? errorType;
@@ -101,6 +111,13 @@ class ProductState extends Equatable {
     return list;
   }
 
+  /// Current paginated slice of [filteredProducts].
+  List<ProductEntity> get paginatedProducts =>
+      filteredProducts.take(visibleCount).toList();
+
+  /// Whether more items are available to load in the next page.
+  bool get hasMore => visibleCount < filteredProducts.length;
+
   bool get hasActiveFilters =>
       searchQuery.trim().isNotEmpty ||
       stockFilter != null ||
@@ -132,6 +149,9 @@ class ProductState extends Equatable {
     ProductCategory? categoryFilter,
     bool clearCategoryFilter = false,
     ProductSortOption? sortOption,
+    int? pageSize,
+    int? visibleCount,
+    bool? isLoadingMore,
     bool? isSubmitting,
     String? errorMessage,
     bool clearError = false,
@@ -149,6 +169,9 @@ class ProductState extends Equatable {
       categoryFilter:
           clearCategoryFilter ? null : (categoryFilter ?? this.categoryFilter),
       sortOption: sortOption ?? this.sortOption,
+      pageSize: pageSize ?? this.pageSize,
+      visibleCount: visibleCount ?? this.visibleCount,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       errorType: clearError ? null : (errorType ?? this.errorType),
@@ -165,6 +188,9 @@ class ProductState extends Equatable {
         stockFilter,
         categoryFilter,
         sortOption,
+        pageSize,
+        visibleCount,
+        isLoadingMore,
         isSubmitting,
         errorMessage,
         errorType,
