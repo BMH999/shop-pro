@@ -29,7 +29,7 @@ class ShopProInventoryApp extends StatelessWidget {
       child: BlocBuilder<ThemeCubit, ThemeMode>(
         builder: (context, themeMode) {
           return MaterialApp(
-            title: 'ShopPro Inventory — POS & Stock CRUD',
+            title: 'Shop Pro',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,

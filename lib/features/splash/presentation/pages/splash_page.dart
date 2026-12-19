@@ -122,7 +122,7 @@ class _SplashPageState extends State<SplashPage>
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'ShopPro Inventory',
+                  'Shop Pro',
                   style: theme.textTheme.headlineMedium?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,

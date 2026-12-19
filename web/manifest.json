@@ -1,11 +1,11 @@
 {
-    "name": "crud_api_integration",
-    "short_name": "crud_api_integration",
+    "name": "Shop Pro",
+    "short_name": "Shop Pro",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#11300B",
     "theme_color": "#5BB450",
-    "description": "A new Flutter project.",
+    "description": "Shop Pro — SME POS & Stock Inventory CRUD App.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

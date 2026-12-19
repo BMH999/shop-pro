@@ -222,7 +222,7 @@ class _ProductListPageState extends State<ProductListPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('ShopPro Inventory', overflow: TextOverflow.ellipsis),
+                      Text('Shop Pro', overflow: TextOverflow.ellipsis),
                       Text(
                         'SME POS & Stock Manager',
                         style: TextStyle(

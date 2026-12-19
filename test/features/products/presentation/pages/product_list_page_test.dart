@@ -72,7 +72,7 @@ void main() {
 
     await tester.pumpWidget(buildSubject());
 
-    expect(find.text('ShopPro Inventory'), findsOneWidget);
+    expect(find.text('Shop Pro'), findsOneWidget);
     expect(find.text('Arabica Espresso Beans'), findsOneWidget);
     expect(find.text('BEV-1001'), findsOneWidget);
     expect(find.text('Highland Roasters'), findsOneWidget);

@@ -1,4 +1,4 @@
-# ShopPro Inventory — Flutter POS & Stock CRUD App (BLoC + Beeceptor REST API)
+# Shop Pro — Flutter POS & Stock CRUD App (BLoC + Beeceptor REST API)
 
 A senior-level Flutter CRUD application modeled after **SME Retail, POS, and Business Management** workflows (inventory valuation, SKU tracking, low-stock alerts, profit margin calculation, and live stock adjustments), built with **Clean Architecture**, **BLoC (`flutter_bloc`)**, **Dio**, **GetIt**, and **Beeceptor's Free Stateful CRUD API** (`https://beeceptor.com/crud-api/`).
 
