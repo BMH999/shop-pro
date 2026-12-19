@@ -1,0 +1,351 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../domain/entities/product_entity.dart';
+import '../bloc/product_bloc.dart';
+import '../bloc/product_event.dart';
+import '../bloc/product_state.dart';
+import '../widgets/product_badges.dart';
+import 'product_detail_page.dart';
+
+/// Executive POS Analytics dashboard with financial metrics, category
+/// valuation bars, and a one-tap Restock Action Center.
+class InventoryAnalyticsPage extends StatelessWidget {
+  const InventoryAnalyticsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Business Analytics'),
+      ),
+      body: BlocBuilder<ProductBloc, ProductState>(
+        builder: (context, state) {
+          final products = state.products;
+          final totalRetail = state.totalInventoryValue;
+          final totalCost = products.fold<double>(
+            0.0,
+            (sum, p) => sum + p.inventoryCostValue,
+          );
+          final estProfit = totalRetail - totalCost;
+          final avgMargin = products.isEmpty
+              ? 0.0
+              : products.fold<double>(
+                    0.0,
+                    (sum, p) => sum + p.profitMarginPercent,
+                  ) /
+                  products.length;
+
+          // Category valuation aggregation
+          final categoryTotals = <ProductCategory, double>{};
+          final categoryCounts = <ProductCategory, int>{};
+          for (final p in products) {
+            categoryTotals[p.category] =
+                (categoryTotals[p.category] ?? 0) + p.inventoryRetailValue;
+            categoryCounts[p.category] = (categoryCounts[p.category] ?? 0) + 1;
+          }
+          final sortedCategories = categoryTotals.entries.toList()
+            ..sort((a, b) => b.value.compareTo(a.value));
+
+          // Items needing restock
+          final restockItems = products
+              .where((p) => p.stockStatus != StockStatus.inStock)
+              .toList()
+            ..sort((a, b) => a.stockQuantity.compareTo(b.stockQuantity));
+
+          return SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 880),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  children: [
+                    // Executive Red Highlight Card
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [AppColors.red, AppColors.redDark],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Estimated Gross Profit Potential',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: AppColors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            currency.format(estProfit),
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: AppColors.white,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.6,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              _BannerStat(
+                                label: 'Retail Value',
+                                value: currency.format(totalRetail),
+                              ),
+                              const SizedBox(width: 24),
+                              _BannerStat(
+                                label: 'Cost Basis',
+                                value: currency.format(totalCost),
+                              ),
+                              const SizedBox(width: 24),
+                              _BannerStat(
+                                label: 'Avg Margin',
+                                value: '${avgMargin.toStringAsFixed(1)}%',
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Category Valuation Breakdown
+                    Text(
+                      'Inventory Value by Category',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: sortedCategories.isEmpty
+                            ? const Text('No inventory data yet.')
+                            : Column(
+                                children: sortedCategories.map((entry) {
+                                  final ratio = totalRetail > 0
+                                      ? (entry.value / totalRetail)
+                                          .clamp(0.0, 1.0)
+                                      : 0.0;
+                                  final count = categoryCounts[entry.key] ?? 0;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 14),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Text(
+                                              entry.key.label,
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              '($count SKUs)',
+                                              style: theme.textTheme.labelSmall
+                                                  ?.copyWith(
+                                                color: theme.colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            Text(
+                                              currency.format(entry.value),
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                color: AppColors.red,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 6),
+                                        ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                          child: LinearProgressIndicator(
+                                            value: ratio,
+                                            minHeight: 8,
+                                            color: AppColors.red,
+                                            backgroundColor: AppColors.redSoft,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Restock Action Center
+                    Row(
+                      children: [
+                        Text(
+                          'Restock Action Center',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (restockItems.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.red,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${restockItems.length}',
+                              style: const TextStyle(
+                                color: AppColors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    if (restockItems.isEmpty)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.verified_rounded,
+                                color: AppColors.red,
+                                size: 28,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'All SKUs are healthy and above their low-stock thresholds.',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      ...restockItems.map((item) {
+                        final optimal =
+                            (item.lowStockThreshold * 2).clamp(20, 500);
+                        final delta =
+                            (optimal - item.stockQuantity).clamp(1, 500);
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Card(
+                            margin: EdgeInsets.zero,
+                            child: ListTile(
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => BlocProvider.value(
+                                      value: context.read<ProductBloc>(),
+                                      child: ProductDetailPage(
+                                        productId: item.id,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                              title: Text(
+                                item.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Row(
+                                  children: [
+                                    StockStatusBadge(status: item.stockStatus),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '${item.stockQuantity} left',
+                                      style: theme.textTheme.labelSmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              trailing: FilledButton(
+                                onPressed: () {
+                                  context.read<ProductBloc>().add(
+                                        ProductStockAdjusted(
+                                          productId: item.id,
+                                          delta: delta,
+                                        ),
+                                      );
+                                },
+                                child: Text('+$delta'),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BannerStat extends StatelessWidget {
+  const _BannerStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: AppColors.white.withValues(alpha: 0.78),
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            color: AppColors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+}
