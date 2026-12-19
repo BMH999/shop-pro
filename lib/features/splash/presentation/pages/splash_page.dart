@@ -2,12 +2,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/api_config.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../products/presentation/bloc/product_bloc.dart';
 import '../../../products/presentation/bloc/product_event.dart';
 import '../../../products/presentation/pages/product_list_page.dart';
 
-/// Branded animated splash screen that pre-fetches inventory data before
-/// transitioning smoothly into [ProductListPage].
+/// Branded animated splash screen strictly using Deep Red (`#D62828`) fill
+/// and Warm Cream (`#FFF3E0`) foreground.
 class SplashPage extends StatefulWidget {
   const SplashPage({
     super.key,
@@ -73,18 +74,12 @@ class _SplashPageState extends State<SplashPage>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0A2747), Color(0xFF0F3D6E)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: SafeArea(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
+      backgroundColor: AppColors.deepRed,
+      body: SafeArea(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: SizedBox(
+            width: double.infinity,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -92,28 +87,25 @@ class _SplashPageState extends State<SplashPage>
                 ScaleTransition(
                   scale: _scaleAnimation,
                   child: Container(
-                    width: 108,
-                    height: 108,
+                    width: 112,
+                    height: 112,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(28),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.28),
-                          blurRadius: 24,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
+                      border: Border.all(
+                        color: AppColors.warmCream.withValues(alpha: 0.45),
+                        width: 2,
+                      ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Image.asset(
                       'assets/icon/app_icon.png',
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => Container(
-                        color: const Color(0xFF164E87),
+                        color: AppColors.deepRed,
                         child: const Icon(
                           Icons.inventory_2_rounded,
-                          size: 54,
-                          color: Color(0xFFF59E0B),
+                          size: 56,
+                          color: AppColors.warmCream,
                         ),
                       ),
                     ),
@@ -123,7 +115,7 @@ class _SplashPageState extends State<SplashPage>
                 Text(
                   'ShopPro Inventory',
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
+                    color: AppColors.warmCream,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,
                   ),
@@ -132,24 +124,24 @@ class _SplashPageState extends State<SplashPage>
                 Text(
                   'Smart SME POS & Stock Control',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.78),
+                    color: AppColors.warmCream.withValues(alpha: 0.85),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 const Spacer(),
-                SizedBox(
+                const SizedBox(
                   width: 24,
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.9),
+                    color: AppColors.warmCream,
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   'Powered by BLoC & Beeceptor REST API',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.55),
+                    color: AppColors.warmCream.withValues(alpha: 0.7),
                     letterSpacing: 0.3,
                   ),
                 ),

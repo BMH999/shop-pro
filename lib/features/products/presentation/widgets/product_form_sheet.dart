@@ -283,10 +283,8 @@ class _ProductFormSheetState extends State<ProductFormSheet> {
                 Text(
                   'Estimated Gross Margin: ${margin.toStringAsFixed(1)}%',
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: margin >= 0
-                        ? const Color(0xFF15803D)
-                        : theme.colorScheme.error,
-                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],

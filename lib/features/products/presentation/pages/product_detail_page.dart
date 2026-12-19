@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
@@ -112,11 +113,10 @@ class ProductDetailPage extends StatelessWidget {
         final stockRatio = (product.stockQuantity / optimalStock).clamp(0.0, 1.0);
         final restockDelta = (optimalStock - product.stockQuantity).clamp(1, 500);
 
-        final healthColor = switch (product.stockStatus) {
-          StockStatus.inStock => const Color(0xFF15803D),
-          StockStatus.lowStock => const Color(0xFFB45309),
-          StockStatus.outOfStock => const Color(0xFFB91C1C),
-        };
+        final isDark = theme.brightness == Brightness.dark;
+        final bannerFill = isDark ? AppColors.warmCream : AppColors.deepRed;
+        final bannerInk = isDark ? AppColors.deepRed : AppColors.warmCream;
+        final healthColor = theme.colorScheme.primary;
 
         return Scaffold(
           appBar: AppBar(
@@ -159,14 +159,7 @@ class ProductDetailPage extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              theme.colorScheme.primary,
-                              theme.colorScheme.primary.withValues(alpha: 0.84),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                          color: bannerFill,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Column(
@@ -177,12 +170,12 @@ class ProductDetailPage extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.16),
+                                    color: bannerInk.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                   child: Icon(
                                     _categoryIcon(product.category),
-                                    color: Colors.white,
+                                    color: bannerInk,
                                     size: 26,
                                   ),
                                 ),
@@ -206,8 +199,8 @@ class ProductDetailPage extends StatelessWidget {
                                               product.sku,
                                               style: theme.textTheme.labelMedium
                                                   ?.copyWith(
-                                                color: Colors.white
-                                                    .withValues(alpha: 0.9),
+                                                color: bannerInk.withValues(
+                                                    alpha: 0.92),
                                                 fontWeight: FontWeight.w700,
                                                 letterSpacing: 0.6,
                                               ),
@@ -216,8 +209,8 @@ class ProductDetailPage extends StatelessWidget {
                                             Icon(
                                               Icons.copy_rounded,
                                               size: 13,
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.75),
+                                              color: bannerInk.withValues(
+                                                  alpha: 0.78),
                                             ),
                                           ],
                                         ),
@@ -227,21 +220,24 @@ class ProductDetailPage extends StatelessWidget {
                                         product.category.label,
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.78),
+                                          color:
+                                              bannerInk.withValues(alpha: 0.8),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                StockStatusBadge(status: product.stockStatus),
+                                StockStatusBadge(
+                                  status: product.stockStatus,
+                                  onDarkSurface: !isDark,
+                                ),
                               ],
                             ),
                             const SizedBox(height: 16),
                             Text(
                               product.name,
                               style: theme.textTheme.headlineSmall?.copyWith(
-                                color: Colors.white,
+                                color: bannerInk,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.3,
                               ),
@@ -253,14 +249,13 @@ class ProductDetailPage extends StatelessWidget {
                                   Icon(
                                     Icons.local_shipping_outlined,
                                     size: 15,
-                                    color: Colors.white.withValues(alpha: 0.8),
+                                    color: bannerInk.withValues(alpha: 0.82),
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
                                     product.supplier,
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.85),
+                                      color: bannerInk.withValues(alpha: 0.88),
                                     ),
                                   ),
                                 ],
@@ -303,9 +298,7 @@ class ProductDetailPage extends StatelessWidget {
                           value:
                               '${product.profitMarginPercent.toStringAsFixed(1)}%',
                           subtitle: '${currency.format(unitProfit)} / unit',
-                          valueColor: unitProfit >= 0
-                              ? const Color(0xFF15803D)
-                              : theme.colorScheme.error,
+                          valueColor: theme.colorScheme.primary,
                         ),
                       ),
                       const SizedBox(width: 10),

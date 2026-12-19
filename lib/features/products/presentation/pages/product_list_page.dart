@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cubit.dart';
 import '../../domain/entities/product_entity.dart';
 import '../bloc/product_bloc.dart';
@@ -208,10 +209,10 @@ class _ProductListPageState extends State<ProductListPage> {
                       width: 30,
                       height: 30,
                       color: theme.colorScheme.primary,
-                      child: const Icon(
+                      child: Icon(
                         Icons.inventory_2_rounded,
                         size: 18,
-                        color: Colors.white,
+                        color: theme.colorScheme.onPrimary,
                       ),
                     ),
                   ),
@@ -666,14 +667,16 @@ class _DataModePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDemo = mode == DataSourceMode.demo;
-    final dotColor =
-        isDemo ? const Color(0xFFD97706) : const Color(0xFF16A34A);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Strictly Deep Red (#D62828) & Warm Cream (#FFF3E0)
     final bgColor = isDemo
-        ? const Color(0xFFFEF3C7)
-        : const Color(0xFFDCFCE7);
-    final textColor = isDemo
-        ? const Color(0xFF92400E)
-        : const Color(0xFF166534);
+        ? (isDark ? AppColors.deepRed : AppColors.warmCream)
+        : (isDark ? AppColors.warmCream : AppColors.deepRed);
+    final fgColor = isDemo
+        ? (isDark ? AppColors.warmCream : AppColors.deepRed)
+        : (isDark ? AppColors.deepRed : AppColors.warmCream);
+    final borderColor = isDark ? AppColors.warmCream : AppColors.deepRed;
 
     return Tooltip(
       message: 'Tap to switch between Demo Data & Live Beeceptor API',
@@ -685,6 +688,10 @@ class _DataModePill extends StatelessWidget {
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: borderColor.withValues(alpha: isDemo ? 0.55 : 1.0),
+              width: 1.2,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -693,7 +700,7 @@ class _DataModePill extends StatelessWidget {
                 width: 7,
                 height: 7,
                 decoration: BoxDecoration(
-                  color: dotColor,
+                  color: fgColor,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -701,7 +708,7 @@ class _DataModePill extends StatelessWidget {
               Text(
                 isDemo ? 'DEMO' : 'LIVE API',
                 style: TextStyle(
-                  color: textColor,
+                  color: fgColor,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.4,

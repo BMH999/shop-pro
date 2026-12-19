@@ -32,13 +32,13 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: "assets/icon/app_icon.png"
-  adaptive_icon_background: "#0F3D6E"
+  adaptive_icon_background: "#D62828"
   adaptive_icon_foreground: "assets/icon/app_icon.png"
   web:
     generate: true
     image_path: "assets/icon/app_icon.png"
-    background_color: "#0F3D6E"
-    theme_color: "#0F3D6E"
+    background_color: "#D62828"
+    theme_color: "#D62828"
 
 flutter:
   uses-material-design: true

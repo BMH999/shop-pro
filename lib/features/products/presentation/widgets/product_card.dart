@@ -93,10 +93,9 @@ class ProductCard extends StatelessWidget {
                         value: 'delete',
                         child: Row(
                           children: [
-                            Icon(Icons.delete_outline,
-                                size: 18, color: Colors.red),
+                            Icon(Icons.delete_outline, size: 18),
                             SizedBox(width: 8),
-                            Text('Delete', style: TextStyle(color: Colors.red)),
+                            Text('Delete'),
                           ],
                         ),
                       ),
@@ -146,8 +145,8 @@ class ProductCard extends StatelessWidget {
                               Text(
                                 '${product.profitMarginPercent.toStringAsFixed(0)}% margin',
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: const Color(0xFF15803D),
-                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
