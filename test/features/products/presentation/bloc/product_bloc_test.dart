@@ -1,0 +1,220 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:crud_api_integration/core/config/api_config.dart';
+import 'package:crud_api_integration/core/error/api_exception.dart';
+import 'package:crud_api_integration/features/products/domain/entities/product_entity.dart';
+import 'package:crud_api_integration/features/products/domain/repositories/product_repository.dart';
+import 'package:crud_api_integration/features/products/presentation/bloc/product_bloc.dart';
+import 'package:crud_api_integration/features/products/presentation/bloc/product_event.dart';
+import 'package:crud_api_integration/features/products/presentation/bloc/product_state.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class MockProductRepository extends Mock implements ProductRepository {}
+
+class MockApiConfig extends Mock implements ApiConfig {}
+
+class FakeCreateProductParams extends Fake implements CreateProductParams {}
+
+class FakeProductEntity extends Fake implements ProductEntity {}
+
+void main() {
+  late MockProductRepository mockRepository;
+  late MockApiConfig mockApiConfig;
+
+  final product1 = ProductEntity(
+    id: '1',
+    sku: 'BEV-1001',
+    name: 'Arabica Espresso Beans',
+    category: ProductCategory.beverages,
+    unitPrice: 24.50,
+    costPrice: 14.00,
+    stockQuantity: 30,
+    lowStockThreshold: 10,
+    supplier: 'Highland Roasters',
+    updatedAt: DateTime.utc(2026, 12, 19, 12),
+  );
+
+  final product2 = ProductEntity(
+    id: '2',
+    sku: 'POS-2040',
+    name: 'Thermal Receipt Paper',
+    category: ProductCategory.supplies,
+    unitPrice: 12.00,
+    costPrice: 6.50,
+    stockQuantity: 4,
+    lowStockThreshold: 10,
+    supplier: 'Metro Retail',
+    updatedAt: DateTime.utc(2026, 12, 19, 10),
+  );
+
+  setUpAll(() {
+    registerFallbackValue(FakeCreateProductParams());
+    registerFallbackValue(FakeProductEntity());
+  });
+
+  setUp(() {
+    mockRepository = MockProductRepository();
+    mockApiConfig = MockApiConfig();
+  });
+
+  ProductBloc buildBloc() => ProductBloc(
+        repository: mockRepository,
+        apiConfig: mockApiConfig,
+      );
+
+  group('ProductBloc', () {
+    blocTest<ProductBloc, ProductState>(
+      'emits [loading, loaded] when ProductsFetched succeeds',
+      build: () {
+        when(() => mockRepository.getProducts())
+            .thenAnswer((_) async => [product1, product2]);
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const ProductsFetched()),
+      expect: () => [
+        const ProductState(status: ProductListStatus.loading),
+        ProductState(
+          status: ProductListStatus.loaded,
+          products: [product1, product2],
+        ),
+      ],
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'emits [loading, failure] when ProductsFetched throws ApiException',
+      build: () {
+        when(() => mockRepository.getProducts()).thenThrow(
+          const ApiException(
+            message: 'Endpoint not configured',
+            type: ApiErrorType.endpointNotConfigured,
+          ),
+        );
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const ProductsFetched()),
+      expect: () => [
+        const ProductState(status: ProductListStatus.loading),
+        const ProductState(
+          status: ProductListStatus.failure,
+          errorMessage: 'Endpoint not configured',
+          errorType: ApiErrorType.endpointNotConfigured,
+        ),
+      ],
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'adds newly created product on ProductCreated',
+      build: () {
+        when(() => mockRepository.createProduct(any()))
+            .thenAnswer((_) async => product1);
+        return buildBloc();
+      },
+      seed: () =>
+          ProductState(status: ProductListStatus.loaded, products: [product2]),
+      act: (bloc) => bloc.add(
+        const ProductCreated(
+          CreateProductParams(
+            sku: 'BEV-1001',
+            name: 'Arabica Espresso Beans',
+            category: ProductCategory.beverages,
+            unitPrice: 24.50,
+            costPrice: 14.00,
+            stockQuantity: 30,
+          ),
+        ),
+      ),
+      expect: () => [
+        ProductState(
+          status: ProductListStatus.loaded,
+          products: [product2],
+          isSubmitting: true,
+        ),
+        ProductState(
+          status: ProductListStatus.loaded,
+          products: [product1, product2],
+          isSubmitting: false,
+          feedback: const ProductFeedback(message: 'Product added to inventory'),
+        ),
+      ],
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'optimistically adjusts stock and rolls back on server failure',
+      build: () {
+        when(
+          () => mockRepository.patchStockQuantity(id: '1', stockQuantity: 31),
+        ).thenThrow(
+          const ApiException(
+            message: 'Server error',
+            type: ApiErrorType.serverError,
+          ),
+        );
+        return buildBloc();
+      },
+      seed: () =>
+          ProductState(status: ProductListStatus.loaded, products: [product1]),
+      act: (bloc) => bloc.add(
+        const ProductStockAdjusted(productId: '1', delta: 1),
+      ),
+      expect: () => [
+        isA<ProductState>().having(
+          (s) => s.products.first.stockQuantity,
+          'optimistic stock',
+          31,
+        ),
+        ProductState(
+          status: ProductListStatus.loaded,
+          products: [product1],
+          feedback:
+              const ProductFeedback(message: 'Server error', isError: true),
+        ),
+      ],
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'optimistically deletes product and restores on failure',
+      build: () {
+        when(() => mockRepository.deleteProduct('1')).thenThrow(
+          const ApiException(
+            message: 'Network error',
+            type: ApiErrorType.network,
+          ),
+        );
+        return buildBloc();
+      },
+      seed: () => ProductState(
+        status: ProductListStatus.loaded,
+        products: [product1, product2],
+      ),
+      act: (bloc) => bloc.add(const ProductDeleted('1')),
+      expect: () => [
+        ProductState(status: ProductListStatus.loaded, products: [product2]),
+        ProductState(
+          status: ProductListStatus.loaded,
+          products: [product1, product2],
+          feedback:
+              const ProductFeedback(message: 'Network error', isError: true),
+        ),
+      ],
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'filters by low stock & search and sorts by price ascending',
+      build: buildBloc,
+      seed: () => ProductState(
+        status: ProductListStatus.loaded,
+        products: [product1, product2],
+      ),
+      act: (bloc) {
+        bloc.add(const ProductsStockFilterChanged(StockStatus.lowStock));
+        bloc.add(const ProductsSearchChanged('pos-2040'));
+        bloc.add(const ProductsSortChanged(ProductSortOption.priceLowToHigh));
+      },
+      verify: (bloc) {
+        expect(bloc.state.filteredProducts, [product2]);
+        expect(bloc.state.lowStockCount, 1);
+        expect(bloc.state.totalInventoryValue, closeTo(783.0, 0.01));
+      },
+    );
+  });
+}

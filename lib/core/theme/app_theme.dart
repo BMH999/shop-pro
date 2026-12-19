@@ -1,29 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Material 3 light and dark theme definitions.
+/// Material 3 light & dark themes crafted for SME Retail / POS Inventory (ShopPro).
 class AppTheme {
-  static const Color _seedColor = Color(0xFF4F46E5); // Indigo 600
+  static const Color _brandNavy = Color(0xFF0F3D6E);
+  static const Color _brandGold = Color(0xFFD97706);
 
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: _seedColor,
+      seedColor: _brandNavy,
+      secondary: _brandGold,
       brightness: Brightness.light,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+      scaffoldBackgroundColor: const Color(0xFFF6F8FB),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 1,
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: const Color(0xFFF6F8FB),
         foregroundColor: colorScheme.onSurface,
         titleTextStyle: TextStyle(
           color: colorScheme.onSurface,
           fontSize: 20,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
         ),
       ),
@@ -32,7 +34,9 @@ class AppTheme {
         color: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.6)),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.55),
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -65,7 +69,8 @@ class AppTheme {
 
   static ThemeData get dark {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: _seedColor,
+      seedColor: _brandNavy,
+      secondary: _brandGold,
       brightness: Brightness.dark,
     );
 
@@ -76,7 +81,9 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.5)),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

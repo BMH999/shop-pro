@@ -2,10 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../features/tasks/data/datasources/task_remote_datasource.dart';
-import '../../features/tasks/data/repositories/task_repository_impl.dart';
-import '../../features/tasks/domain/repositories/task_repository.dart';
-import '../../features/tasks/presentation/bloc/task_bloc.dart';
+import '../../features/products/data/datasources/product_remote_datasource.dart';
+import '../../features/products/data/repositories/product_repository_impl.dart';
+import '../../features/products/domain/repositories/product_repository.dart';
+import '../../features/products/presentation/bloc/product_bloc.dart';
 import '../config/api_config.dart';
 import '../network/dio_client.dart';
 
@@ -20,20 +20,20 @@ Future<void> initServiceLocator() async {
   sl.registerLazySingleton<DioClient>(() => DioClient());
   sl.registerLazySingleton<Dio>(() => sl<DioClient>().dio);
 
-  // Tasks Feature — Data
-  sl.registerLazySingleton<TaskRemoteDataSource>(
-    () => TaskRemoteDataSourceImpl(
+  // Products Feature — Data
+  sl.registerLazySingleton<ProductRemoteDataSource>(
+    () => ProductRemoteDataSourceImpl(
       dio: sl(),
       apiConfig: sl(),
     ),
   );
-  sl.registerLazySingleton<TaskRepository>(
-    () => TaskRepositoryImpl(remoteDataSource: sl()),
+  sl.registerLazySingleton<ProductRepository>(
+    () => ProductRepositoryImpl(remoteDataSource: sl()),
   );
 
-  // Tasks Feature — Presentation
-  sl.registerFactory<TaskBloc>(
-    () => TaskBloc(
+  // Products Feature — Presentation
+  sl.registerFactory<ProductBloc>(
+    () => ProductBloc(
       repository: sl(),
       apiConfig: sl(),
     ),

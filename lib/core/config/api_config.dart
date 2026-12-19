@@ -1,24 +1,24 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Manages the Beeceptor Free CRUD API endpoint URL.
+/// Manages the Beeceptor Free CRUD API endpoint URL for ShopPro Inventory.
 ///
-/// Supports three levels of configuration (highest priority first):
+/// Priority order:
 /// 1. Runtime override saved via the in-app API Settings dialog ([SharedPreferences]).
-/// 2. Build-time override via `--dart-define=API_BASE_URL=https://<id>.free.beeceptor.com/api/tasks`.
-/// 3. Fallback default placeholder URL pointing to Beeceptor's CRUD API format.
+/// 2. Build-time override via `--dart-define=API_BASE_URL=https://<id>.free.beeceptor.com/api/products`.
+/// 3. Fallback default placeholder URL following Beeceptor's CRUD API format.
 class ApiConfig {
   ApiConfig(this._prefs);
 
-  static const String _storageKey = 'beeceptor_crud_endpoint_url';
+  static const String _storageKey = 'beeceptor_shoppro_endpoint_url';
 
   /// Default endpoint configured at compile time or fallback URL.
   ///
   /// Create a free instant CRUD API at https://beeceptor.com/crud-api/
-  /// and pass it with:
-  /// `flutter run --dart-define=API_BASE_URL=https://<your-id>.free.beeceptor.com/api/tasks`
+  /// with resource `/api/products` and pass it with:
+  /// `flutter run --dart-define=API_BASE_URL=https://<your-id>.free.beeceptor.com/api/products`
   static const String defaultEndpointUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://ca8f7b2a9d1e4c3f5a6b.free.beeceptor.com/api/tasks',
+    defaultValue: 'https://ca8f7b2a9d1e4c3f5a6b.free.beeceptor.com/api/products',
   );
 
   final SharedPreferences _prefs;

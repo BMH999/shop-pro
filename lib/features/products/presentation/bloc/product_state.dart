@@ -1,0 +1,167 @@
+import 'package:equatable/equatable.dart';
+
+import '../../../../core/error/api_exception.dart';
+import '../../domain/entities/product_entity.dart';
+
+/// Lifecycle status of the inventory dashboard.
+enum ProductListStatus {
+  initial,
+  loading,
+  loaded,
+  failure,
+}
+
+/// One-shot transient SnackBar feedback.
+class ProductFeedback extends Equatable {
+  const ProductFeedback({
+    required this.message,
+    this.isError = false,
+  });
+
+  final String message;
+  final bool isError;
+
+  @override
+  List<Object?> get props => [message, isError];
+}
+
+/// Immutable state managed by [ProductBloc].
+class ProductState extends Equatable {
+  const ProductState({
+    this.status = ProductListStatus.initial,
+    this.products = const [],
+    this.searchQuery = '',
+    this.stockFilter,
+    this.categoryFilter,
+    this.sortOption = ProductSortOption.newest,
+    this.isSubmitting = false,
+    this.errorMessage,
+    this.errorType,
+    this.feedback,
+  });
+
+  final ProductListStatus status;
+  final List<ProductEntity> products;
+  final String searchQuery;
+  final StockStatus? stockFilter;
+  final ProductCategory? categoryFilter;
+  final ProductSortOption sortOption;
+  final bool isSubmitting;
+  final String? errorMessage;
+  final ApiErrorType? errorType;
+  final ProductFeedback? feedback;
+
+  /// Products filtered by search, stock status, category, and sorted by [sortOption].
+  List<ProductEntity> get filteredProducts {
+    final normalizedQuery = searchQuery.trim().toLowerCase();
+
+    final list = products.where((product) {
+      if (stockFilter != null && product.stockStatus != stockFilter) {
+        return false;
+      }
+      if (categoryFilter != null && product.category != categoryFilter) {
+        return false;
+      }
+      if (normalizedQuery.isNotEmpty) {
+        final matchesName =
+            product.name.toLowerCase().contains(normalizedQuery);
+        final matchesSku = product.sku.toLowerCase().contains(normalizedQuery);
+        final matchesSupplier =
+            product.supplier.toLowerCase().contains(normalizedQuery);
+        if (!matchesName && !matchesSku && !matchesSupplier) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+
+    switch (sortOption) {
+      case ProductSortOption.newest:
+        list.sort((a, b) {
+          final aDate = a.updatedAt ?? a.createdAt;
+          final bDate = b.updatedAt ?? b.createdAt;
+          if (aDate == null && bDate == null) return 0;
+          if (aDate == null) return 1;
+          if (bDate == null) return -1;
+          return bDate.compareTo(aDate);
+        });
+      case ProductSortOption.nameAsc:
+        list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      case ProductSortOption.priceLowToHigh:
+        list.sort((a, b) => a.unitPrice.compareTo(b.unitPrice));
+      case ProductSortOption.priceHighToLow:
+        list.sort((a, b) => b.unitPrice.compareTo(a.unitPrice));
+      case ProductSortOption.stockLowToHigh:
+        list.sort((a, b) => a.stockQuantity.compareTo(b.stockQuantity));
+    }
+
+    return list;
+  }
+
+  bool get hasActiveFilters =>
+      searchQuery.trim().isNotEmpty ||
+      stockFilter != null ||
+      categoryFilter != null;
+
+  int get totalSkus => products.length;
+  int get inStockCount =>
+      products.where((p) => p.stockStatus == StockStatus.inStock).length;
+  int get lowStockCount =>
+      products.where((p) => p.stockStatus == StockStatus.lowStock).length;
+  int get outOfStockCount =>
+      products.where((p) => p.stockStatus == StockStatus.outOfStock).length;
+
+  /// Total retail inventory valuation across all SKUs.
+  double get totalInventoryValue =>
+      products.fold(0.0, (sum, p) => sum + p.inventoryRetailValue);
+
+  /// Total units currently on hand.
+  int get totalUnitsOnHand =>
+      products.fold(0, (sum, p) => sum + p.stockQuantity);
+
+  ProductState copyWith({
+    ProductListStatus? status,
+    List<ProductEntity>? products,
+    String? searchQuery,
+    StockStatus? stockFilter,
+    bool clearStockFilter = false,
+    ProductCategory? categoryFilter,
+    bool clearCategoryFilter = false,
+    ProductSortOption? sortOption,
+    bool? isSubmitting,
+    String? errorMessage,
+    bool clearError = false,
+    ApiErrorType? errorType,
+    ProductFeedback? feedback,
+    bool clearFeedback = false,
+  }) {
+    return ProductState(
+      status: status ?? this.status,
+      products: products ?? this.products,
+      searchQuery: searchQuery ?? this.searchQuery,
+      stockFilter:
+          clearStockFilter ? null : (stockFilter ?? this.stockFilter),
+      categoryFilter:
+          clearCategoryFilter ? null : (categoryFilter ?? this.categoryFilter),
+      sortOption: sortOption ?? this.sortOption,
+      isSubmitting: isSubmitting ?? this.isSubmitting,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      errorType: clearError ? null : (errorType ?? this.errorType),
+      feedback: clearFeedback ? null : (feedback ?? this.feedback),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        status,
+        products,
+        searchQuery,
+        stockFilter,
+        categoryFilter,
+        sortOption,
+        isSubmitting,
+        errorMessage,
+        errorType,
+        feedback,
+      ];
+}
