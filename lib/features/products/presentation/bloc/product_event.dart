@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/config/api_config.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/entities/sale_invoice.dart';
 import '../../domain/repositories/product_repository.dart';
 
 /// Base sealed class for all [ProductBloc] events.
@@ -214,9 +215,24 @@ final class CartCleared extends ProductEvent {
   const CartCleared();
 }
 
-/// Completes POS checkout: deducts stock via PATCH and logs sale audit entries.
+/// Completes POS checkout: deducts stock via PATCH, saves [SaleInvoice],
+/// and logs sale audit entries.
 final class PosCheckoutRequested extends ProductEvent {
-  const PosCheckoutRequested();
+  const PosCheckoutRequested({
+    this.discountPercent = 0,
+    this.paymentMethod = PaymentMethod.cash,
+  });
+
+  final double discountPercent;
+  final PaymentMethod paymentMethod;
+
+  @override
+  List<Object?> get props => [discountPercent, paymentMethod];
+}
+
+/// Clears the one-shot [ProductState.lastCompletedInvoice] after showing receipt.
+final class PosReceiptDismissed extends ProductEvent {
+  const PosReceiptDismissed();
 }
 
 // --- Multi-Select Bulk Action Events ---

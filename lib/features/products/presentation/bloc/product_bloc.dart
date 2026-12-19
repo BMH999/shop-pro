@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/entities/sale_invoice.dart';
 import '../../domain/entities/stock_activity.dart';
 import '../../domain/repositories/product_repository.dart';
 import 'product_event.dart';
@@ -21,6 +22,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
           ProductState(
             dataSourceMode: _apiConfig.mode,
             activities: _repository.getActivities(),
+            invoices: _repository.getInvoices(),
           ),
         ) {
     on<ProductsFetched>(_onProductsFetched);
@@ -45,6 +47,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     on<CartItemQuantityChanged>(_onCartItemQuantityChanged);
     on<CartCleared>(_onCartCleared);
     on<PosCheckoutRequested>(_onPosCheckoutRequested);
+    on<PosReceiptDismissed>(_onPosReceiptDismissed);
     on<ProductSelectionToggled>(_onSelectionToggled);
     on<ProductsSelectAllToggled>(_onSelectAllToggled);
     on<ProductsSelectionCleared>(_onSelectionCleared);
@@ -718,13 +721,18 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     final lines = state.cartLines;
     if (lines.isEmpty) return;
 
-    final totalSold = state.cartTotalItems;
-    final grandTotal = state.cartGrandTotal;
+    final subtotal = state.cartSubtotal;
+    final discountAmount = subtotal * (event.discountPercent / 100.0);
+    final taxable = (subtotal - discountAmount).clamp(0.0, double.infinity);
+    final taxAmount = taxable * ProductState.posTaxRate;
+    final grandTotal = taxable + taxAmount;
+    final now = DateTime.now().toUtc();
 
     emit(state.copyWith(isSubmitting: true, clearFeedback: true));
 
     final updatedProducts = List<ProductEntity>.from(state.products);
     var nextActivities = List<StockActivity>.from(state.activities);
+    final saleLines = <SaleLineItem>[];
 
     try {
       for (final line in lines) {
@@ -738,6 +746,14 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         if (idx != -1) {
           updatedProducts[idx] = serverProduct;
         }
+        saleLines.add(
+          SaleLineItem(
+            sku: line.product.sku,
+            productName: line.product.name,
+            unitPrice: line.product.unitPrice,
+            quantity: line.quantity,
+          ),
+        );
         nextActivities = [
           StockActivity(
             id: '${DateTime.now().microsecondsSinceEpoch}_${line.product.id}',
@@ -745,24 +761,42 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
             productName: line.product.name,
             type: ActivityType.sale,
             delta: -line.quantity,
-            timestamp: DateTime.now().toUtc(),
-            note: 'POS Sale',
+            timestamp: now,
+            note: 'POS • ${event.paymentMethod.label}',
           ),
           ...nextActivities,
         ];
       }
 
+      final invoiceNum =
+          'INV-${(now.millisecondsSinceEpoch % 1000000).toString().padLeft(6, '0')}';
+      final invoice = SaleInvoice(
+        invoiceNumber: invoiceNum,
+        items: saleLines,
+        subtotal: subtotal,
+        discountPercent: event.discountPercent,
+        discountAmount: discountAmount,
+        taxAmount: taxAmount,
+        grandTotal: grandTotal,
+        paymentMethod: event.paymentMethod,
+        timestamp: now,
+      );
+      final nextInvoices = [invoice, ...state.invoices];
+
       await _repository.saveActivities(nextActivities);
+      await _repository.saveInvoices(nextInvoices);
 
       emit(
         state.copyWith(
           products: updatedProducts,
           activities: nextActivities,
+          invoices: nextInvoices,
+          lastCompletedInvoice: invoice,
           cartItems: const {},
           isSubmitting: false,
           feedback: ProductFeedback(
             message:
-                'Sale completed: $totalSold items (\$${grandTotal.toStringAsFixed(2)})',
+                'Receipt $invoiceNum • \$${grandTotal.toStringAsFixed(2)} (${event.paymentMethod.label})',
           ),
         ),
       );
@@ -784,6 +818,13 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         ),
       );
     }
+  }
+
+  void _onPosReceiptDismissed(
+    PosReceiptDismissed event,
+    Emitter<ProductState> emit,
+  ) {
+    emit(state.copyWith(clearLastInvoice: true));
   }
 
   // --- Multi-Select Bulk Action Handlers ---

@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:crud_api_integration/core/config/api_config.dart';
 import 'package:crud_api_integration/core/error/api_exception.dart';
 import 'package:crud_api_integration/features/products/domain/entities/product_entity.dart';
+import 'package:crud_api_integration/features/products/domain/entities/sale_invoice.dart';
 import 'package:crud_api_integration/features/products/domain/entities/stock_activity.dart';
 import 'package:crud_api_integration/features/products/domain/repositories/product_repository.dart';
 import 'package:crud_api_integration/features/products/presentation/bloc/product_bloc.dart';
@@ -58,8 +59,11 @@ void main() {
     mockApiConfig = MockApiConfig();
     when(() => mockApiConfig.mode).thenReturn(DataSourceMode.liveApi);
     when(() => mockRepository.getActivities()).thenReturn(const []);
+    when(() => mockRepository.getInvoices()).thenReturn(const []);
     when(() => mockRepository.lastFetchUsedCache).thenReturn(false);
     when(() => mockRepository.saveActivities(any()))
+        .thenAnswer((_) async {});
+    when(() => mockRepository.saveInvoices(any()))
         .thenAnswer((_) async {});
   });
 
@@ -310,13 +314,22 @@ void main() {
         products: [product1],
         cartItems: const {'1': 2},
       ),
-      act: (bloc) => bloc.add(const PosCheckoutRequested()),
+      act: (bloc) => bloc.add(
+        const PosCheckoutRequested(
+          discountPercent: 10,
+          paymentMethod: PaymentMethod.kbzPay,
+        ),
+      ),
       verify: (bloc) {
         expect(bloc.state.products.first.stockQuantity, 28);
         expect(bloc.state.cartItems, isEmpty);
         expect(bloc.state.activities, hasLength(1));
         expect(bloc.state.activities.first.type, ActivityType.sale);
         expect(bloc.state.activities.first.delta, -2);
+        expect(bloc.state.invoices, hasLength(1));
+        expect(bloc.state.invoices.first.paymentMethod, PaymentMethod.kbzPay);
+        expect(bloc.state.invoices.first.discountPercent, 10);
+        expect(bloc.state.lastCompletedInvoice, isNotNull);
       },
     );
 

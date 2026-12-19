@@ -1,4 +1,5 @@
 import '../entities/product_entity.dart';
+import '../entities/sale_invoice.dart';
 import '../entities/stock_activity.dart';
 
 /// Input payload for creating a new product record.
@@ -52,4 +53,8 @@ abstract interface class ProductRepository {
   List<StockActivity> getActivities();
 
   Future<void> saveActivities(List<StockActivity> activities);
+
+  List<SaleInvoice> getInvoices();
+
+  Future<void> saveInvoices(List<SaleInvoice> invoices);
 }

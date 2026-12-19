@@ -8,6 +8,7 @@ import '../../domain/entities/product_entity.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
+import '../widgets/pos_receipt_dialog.dart';
 import '../widgets/product_badges.dart';
 import 'product_detail_page.dart';
 
@@ -354,6 +355,75 @@ class InventoryAnalyticsPage extends StatelessWidget {
                         );
                       }),
                     const SizedBox(height: 20),
+
+                    // POS Sales & Recent Invoices (ZayMate Style)
+                    if (state.invoices.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'POS Sales & Invoices',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${currency.format(state.totalSalesRevenue)} (${state.totalOrderCount})',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: AppColors.red,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Card(
+                        child: Column(
+                          children: state.invoices.take(5).map((inv) {
+                            final timeLabel = DateFormat('MMM d, h:mm a')
+                                .format(inv.timestamp.toLocal());
+                            return ListTile(
+                              dense: true,
+                              onTap: () => PosReceiptDialog.show(context, inv),
+                              leading: const CircleAvatar(
+                                radius: 16,
+                                backgroundColor: AppColors.redTint,
+                                child: Icon(
+                                  Icons.receipt_long_rounded,
+                                  size: 16,
+                                  color: AppColors.red,
+                                ),
+                              ),
+                              title: Text(
+                                '${inv.invoiceNumber} • ${inv.paymentMethod.label}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${inv.totalUnits} items • $timeLabel',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Text(
+                                currency.format(inv.grandTotal),
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.red,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
 
                     // Stock Movement & Audit Log
                     Text(

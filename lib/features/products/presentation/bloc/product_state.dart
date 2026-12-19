@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/entities/sale_invoice.dart';
 import '../../domain/entities/stock_activity.dart';
 
 /// Lifecycle status of the inventory dashboard.
@@ -37,6 +38,8 @@ class ProductState extends Equatable {
     this.isUsingCache = false,
     this.products = const [],
     this.activities = const [],
+    this.invoices = const [],
+    this.lastCompletedInvoice,
     this.cartItems = const {},
     this.selectedIds = const {},
     this.searchQuery = '',
@@ -60,6 +63,8 @@ class ProductState extends Equatable {
   final bool isUsingCache;
   final List<ProductEntity> products;
   final List<StockActivity> activities;
+  final List<SaleInvoice> invoices;
+  final SaleInvoice? lastCompletedInvoice;
   final Map<String, int> cartItems;
   final Set<String> selectedIds;
   final String searchQuery;
@@ -179,12 +184,21 @@ class ProductState extends Equatable {
 
   double get cartGrandTotal => cartSubtotal + cartTax;
 
+  // --- Sales KPI Getters ---
+  double get totalSalesRevenue =>
+      invoices.fold(0.0, (sum, inv) => sum + inv.grandTotal);
+
+  int get totalOrderCount => invoices.length;
+
   ProductState copyWith({
     ProductListStatus? status,
     DataSourceMode? dataSourceMode,
     bool? isUsingCache,
     List<ProductEntity>? products,
     List<StockActivity>? activities,
+    List<SaleInvoice>? invoices,
+    SaleInvoice? lastCompletedInvoice,
+    bool clearLastInvoice = false,
     Map<String, int>? cartItems,
     Set<String>? selectedIds,
     String? searchQuery,
@@ -209,6 +223,10 @@ class ProductState extends Equatable {
       isUsingCache: isUsingCache ?? this.isUsingCache,
       products: products ?? this.products,
       activities: activities ?? this.activities,
+      invoices: invoices ?? this.invoices,
+      lastCompletedInvoice: clearLastInvoice
+          ? null
+          : (lastCompletedInvoice ?? this.lastCompletedInvoice),
       cartItems: cartItems ?? this.cartItems,
       selectedIds: selectedIds ?? this.selectedIds,
       searchQuery: searchQuery ?? this.searchQuery,
@@ -234,6 +252,8 @@ class ProductState extends Equatable {
         isUsingCache,
         products,
         activities,
+        invoices,
+        lastCompletedInvoice,
         cartItems,
         selectedIds,
         searchQuery,

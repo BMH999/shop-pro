@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/api_config.dart';
@@ -16,6 +17,7 @@ import '../widgets/api_settings_dialog.dart';
 import '../widgets/inventory_skeleton_loader.dart';
 import '../widgets/inventory_summary_header.dart';
 import '../widgets/pos_cart_sheet.dart';
+import '../widgets/pos_receipt_dialog.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_form_sheet.dart';
 import 'product_detail_page.dart';
@@ -124,8 +126,16 @@ class _ProductListPageState extends State<ProductListPage> {
 
     return BlocConsumer<ProductBloc, ProductState>(
       listenWhen: (previous, current) =>
-          previous.feedback != current.feedback && current.feedback != null,
+          (previous.feedback != current.feedback && current.feedback != null) ||
+          (previous.lastCompletedInvoice != current.lastCompletedInvoice &&
+              current.lastCompletedInvoice != null),
       listener: (context, state) {
+        final invoice = state.lastCompletedInvoice;
+        if (invoice != null) {
+          context.read<ProductBloc>().add(const PosReceiptDismissed());
+          PosReceiptDialog.show(context, invoice);
+        }
+
         final feedback = state.feedback;
         if (feedback == null) return;
 
@@ -418,6 +428,12 @@ class _ProductListPageState extends State<ProductListPage> {
                         visibleItems,
                       ),
                     ),
+                    if (state.cartTotalItems > 0 && !state.isSelectionMode)
+                      _StickyCheckoutBar(
+                        itemCount: state.cartTotalItems,
+                        total: state.cartGrandTotal,
+                        onCheckout: () => PosCartSheet.show(context),
+                      ),
                   ],
                 ),
               ),
@@ -617,6 +633,86 @@ class _ProductListPageState extends State<ProductListPage> {
         onDecrementStock: () {
           bloc.add(ProductStockAdjusted(productId: product.id, delta: -1));
         },
+      ),
+    );
+  }
+}
+
+class _StickyCheckoutBar extends StatelessWidget {
+  const _StickyCheckoutBar({
+    required this.itemCount,
+    required this.total,
+    required this.onCheckout,
+  });
+
+  final int itemCount;
+  final double total;
+  final VoidCallback onCheckout;
+
+  @override
+  Widget build(BuildContext context) {
+    final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Material(
+        color: AppColors.red,
+        borderRadius: BorderRadius.circular(16),
+        elevation: 4,
+        child: InkWell(
+          onTap: onCheckout,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$itemCount',
+                    style: const TextStyle(
+                      color: AppColors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'POS Cart • ${currency.format(total)}',
+                      style: const TextStyle(
+                        color: AppColors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Checkout',
+                  style: TextStyle(
+                    color: AppColors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: AppColors.white,
+                  size: 18,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

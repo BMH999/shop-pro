@@ -1,6 +1,7 @@
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/entities/sale_invoice.dart';
 import '../../domain/entities/stock_activity.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../datasources/product_demo_datasource.dart';
@@ -135,4 +136,11 @@ class ProductRepositoryImpl implements ProductRepository {
   @override
   Future<void> saveActivities(List<StockActivity> activities) =>
       _localCache.saveActivities(activities);
+
+  @override
+  List<SaleInvoice> getInvoices() => _localCache.getInvoices();
+
+  @override
+  Future<void> saveInvoices(List<SaleInvoice> invoices) =>
+      _localCache.saveInvoices(invoices);
 }
