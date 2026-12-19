@@ -1,9 +1,7 @@
 import '../../domain/entities/product_entity.dart';
 
-/// Data transfer model for [ProductEntity] with defensive JSON parsing.
-///
-/// Designed for Beeceptor's schema-flexible CRUD API: gracefully handles
-/// numeric or string IDs, stringified numbers, and missing optional keys.
+/// Data transfer model for [ProductEntity] compatible with both
+/// **DummyJSON** (`https://dummyjson.com/products`) and **Beeceptor** CRUD APIs.
 class ProductModel extends ProductEntity {
   const ProductModel({
     required super.id,
@@ -16,6 +14,8 @@ class ProductModel extends ProductEntity {
     super.lowStockThreshold,
     super.supplier,
     super.description,
+    super.thumbnailUrl,
+    super.rating,
     super.createdAt,
     super.updatedAt,
   });
@@ -32,6 +32,8 @@ class ProductModel extends ProductEntity {
       lowStockThreshold: entity.lowStockThreshold,
       supplier: entity.supplier,
       description: entity.description,
+      thumbnailUrl: entity.thumbnailUrl,
+      rating: entity.rating,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     );
@@ -39,26 +41,38 @@ class ProductModel extends ProductEntity {
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     final rawId = json['id'] ?? json['_id'];
+    final unitPrice = _tryParseDouble(json['unitPrice'] ?? json['price']);
+    final hasExplicitCost = json.containsKey('costPrice');
+    final costPrice = hasExplicitCost
+        ? _tryParseDouble(json['costPrice'])
+        : double.parse((unitPrice * 0.62).toStringAsFixed(2));
+
+    final meta = json['meta'];
+    final metaCreated = meta is Map ? meta['createdAt'] : null;
+    final metaUpdated = meta is Map ? meta['updatedAt'] : null;
+
     return ProductModel(
       id: rawId?.toString() ?? '',
-      sku: (json['sku'] ?? 'SKU-N/A').toString(),
+      sku: (json['sku'] ?? 'SKU-${rawId ?? '000'}').toString(),
       name: (json['name'] ?? json['title'] ?? 'Unnamed Product').toString(),
       category: ProductCategory.fromApiValue(json['category']?.toString()),
-      unitPrice: _tryParseDouble(json['unitPrice'] ?? json['price']),
-      costPrice: _tryParseDouble(json['costPrice']),
+      unitPrice: unitPrice,
+      costPrice: costPrice,
       stockQuantity: _tryParseInt(json['stockQuantity'] ?? json['stock']),
       lowStockThreshold: _tryParseInt(
         json['lowStockThreshold'],
         fallback: 10,
       ),
-      supplier: (json['supplier'] ?? '').toString(),
+      supplier: (json['supplier'] ?? json['brand'] ?? '').toString(),
       description: (json['description'] ?? '').toString(),
-      createdAt: _tryParseDate(json['createdAt']),
-      updatedAt: _tryParseDate(json['updatedAt']),
+      thumbnailUrl: json['thumbnail']?.toString() ?? json['thumbnailUrl']?.toString(),
+      rating: json['rating'] != null ? _tryParseDouble(json['rating']) : null,
+      createdAt: _tryParseDate(json['createdAt'] ?? metaCreated),
+      updatedAt: _tryParseDate(json['updatedAt'] ?? metaUpdated),
     );
   }
 
-  /// Payload for `POST /api/products` (omits `id` so Beeceptor generates it).
+  /// Payload for `POST` (works with both DummyJSON `/products/add` & Beeceptor).
   static Map<String, dynamic> toCreateJson({
     required String sku,
     required String name,
@@ -73,12 +87,16 @@ class ProductModel extends ProductEntity {
     final now = DateTime.now().toUtc().toIso8601String();
     return {
       'sku': sku.trim().toUpperCase(),
+      'title': name.trim(),
       'name': name.trim(),
       'category': category.apiValue,
+      'price': unitPrice,
       'unitPrice': unitPrice,
       'costPrice': costPrice,
+      'stock': stockQuantity,
       'stockQuantity': stockQuantity,
       'lowStockThreshold': lowStockThreshold,
+      'brand': supplier.trim(),
       'supplier': supplier.trim(),
       'description': description.trim(),
       'createdAt': now,
@@ -86,27 +104,30 @@ class ProductModel extends ProductEntity {
     };
   }
 
-  /// Payload for `PUT /api/products/:id` (full replacement).
+  /// Payload for `PUT` (full replacement).
   Map<String, dynamic> toUpdateJson() {
     return {
-      'id': id,
       'sku': sku.trim().toUpperCase(),
+      'title': name.trim(),
       'name': name.trim(),
       'category': category.apiValue,
+      'price': unitPrice,
       'unitPrice': unitPrice,
       'costPrice': costPrice,
+      'stock': stockQuantity,
       'stockQuantity': stockQuantity,
       'lowStockThreshold': lowStockThreshold,
+      'brand': supplier.trim(),
       'supplier': supplier.trim(),
       'description': description.trim(),
-      'createdAt': createdAt?.toUtc().toIso8601String(),
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
     };
   }
 
-  /// Payload for `PATCH /api/products/:id` (partial stock update).
+  /// Payload for `PATCH` (partial stock update).
   static Map<String, dynamic> toPatchStockJson(int stockQuantity) {
     return {
+      'stock': stockQuantity,
       'stockQuantity': stockQuantity,
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
     };

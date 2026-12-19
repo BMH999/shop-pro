@@ -1,35 +1,31 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Active backend mode for the inventory app.
+/// Active backend mode for Shop Pro.
 enum DataSourceMode {
   liveApi('Live API'),
-  demo('Demo Data');
+  demo('Offline Demo');
 
   const DataSourceMode(this.label);
 
   final String label;
 }
 
-/// Manages the Beeceptor Free CRUD API endpoint URL and Demo/Live mode toggle.
+/// Manages the REST CRUD API endpoint URL (defaults to DummyJSON) and mode toggle.
 ///
-/// Priority for URL:
-/// 1. Runtime override saved via the in-app API Settings dialog ([SharedPreferences]).
-/// 2. Build-time override via `--dart-define=API_BASE_URL=https://<id>.free.beeceptor.com/api/products`.
-/// 3. Fallback default placeholder URL following Beeceptor's CRUD API format.
+/// Supports both:
+/// - **DummyJSON** (`https://dummyjson.com/products`) — default live free CRUD REST API
+/// - **Beeceptor** (`https://<id>.free.beeceptor.com/api/products`) — custom stateful endpoint
 class ApiConfig {
   ApiConfig(this._prefs);
 
-  static const String _storageKey = 'beeceptor_shoppro_endpoint_url';
+  static const String _storageKey = 'shoppro_crud_endpoint_url';
   static const String _modeStorageKey = 'shoppro_datasource_mode';
 
-  /// Default endpoint configured at compile time or fallback URL.
+  /// Default live free REST CRUD API (DummyJSON).
   static const String defaultEndpointUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://ca8f7b2a9d1e4c3f5a6b.free.beeceptor.com/api/products',
+    defaultValue: 'https://dummyjson.com/products',
   );
-
-  static const bool _hasCompileTimeUrl =
-      String.fromEnvironment('API_BASE_URL') != '';
 
   final SharedPreferences _prefs;
 
@@ -42,22 +38,14 @@ class ApiConfig {
     return normalizeUrl(raw);
   }
 
-  /// Whether a custom runtime URL or compile-time `API_BASE_URL` has been set.
-  bool get hasConfiguredLiveUrl {
-    final stored = _prefs.getString(_storageKey);
-    return _hasCompileTimeUrl || (stored != null && stored.trim().isNotEmpty);
-  }
+  /// Whether the active endpoint targets DummyJSON (`dummyjson.com`).
+  bool get isDummyJson => endpointUrl.toLowerCase().contains('dummyjson.com');
 
-  /// Current data source mode.
-  ///
-  /// Defaults to [DataSourceMode.liveApi] when a Beeceptor URL has been configured,
-  /// or [DataSourceMode.demo] out-of-the-box so evaluators immediately see rich
-  /// interactive data and can switch to Live Beeceptor API in one tap.
+  /// Current data source mode (defaults to [DataSourceMode.liveApi]).
   DataSourceMode get mode {
     final stored = _prefs.getString(_modeStorageKey);
-    if (stored == DataSourceMode.liveApi.name) return DataSourceMode.liveApi;
     if (stored == DataSourceMode.demo.name) return DataSourceMode.demo;
-    return hasConfiguredLiveUrl ? DataSourceMode.liveApi : DataSourceMode.demo;
+    return DataSourceMode.liveApi;
   }
 
   bool get isDemoMode => mode == DataSourceMode.demo;
@@ -67,7 +55,7 @@ class ApiConfig {
     await _prefs.setString(_modeStorageKey, newMode.name);
   }
 
-  /// Persists a new Beeceptor CRUD endpoint URL and activates Live API mode.
+  /// Persists a new REST CRUD endpoint URL and activates Live API mode.
   Future<void> setEndpointUrl(String url) async {
     final normalized = normalizeUrl(url);
     await _prefs.setString(_storageKey, normalized);

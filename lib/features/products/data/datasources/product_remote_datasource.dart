@@ -8,9 +8,11 @@ import '../../../../core/network/dio_client.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../models/product_model.dart';
 
-/// Remote datasource communicating directly with Beeceptor's Free CRUD API.
+/// Remote datasource communicating with DummyJSON (`https://dummyjson.com/products`)
+/// or Beeceptor Free CRUD APIs.
 abstract interface class ProductRemoteDataSource {
   Future<List<ProductModel>> getProducts();
+  Future<List<ProductModel>> searchProducts(String query);
   Future<ProductModel> getProductById(String id);
   Future<ProductModel> createProduct(CreateProductParams params);
   Future<ProductModel> updateProduct(ProductModel product);
@@ -33,34 +35,45 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
   final ApiConfig _apiConfig;
 
   String get _collectionUrl => _apiConfig.endpointUrl;
+  bool get _isDummyJson => _apiConfig.isDummyJson;
   String _itemUrl(String id) => '$_collectionUrl/${Uri.encodeComponent(id)}';
 
   @override
   Future<List<ProductModel>> getProducts() async {
     try {
-      final response = await _dio.get<dynamic>(_collectionUrl);
-      final parsed = _normalizeResponseData(response.data);
+      final url = _isDummyJson ? '$_collectionUrl?limit=30' : _collectionUrl;
+      final response = await _dio.get<dynamic>(url);
+      return _parseProductList(response.data);
+    } on DioException catch (e) {
+      throw DioClient.mapDioException(e);
+    }
+  }
 
-      if (parsed == null) return const [];
+  @override
+  Future<List<ProductModel>> searchProducts(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return getProducts();
 
-      if (parsed is List) {
-        return parsed
-            .whereType<Map<dynamic, dynamic>>()
-            .map((e) => ProductModel.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
+    try {
+      if (_isDummyJson) {
+        final response = await _dio.get<dynamic>(
+          '$_collectionUrl/search',
+          queryParameters: {'q': trimmed, 'limit': 30},
+        );
+        return _parseProductList(response.data);
       }
 
-      if (parsed is Map && parsed['data'] is List) {
-        return (parsed['data'] as List)
-            .whereType<Map<dynamic, dynamic>>()
-            .map((e) => ProductModel.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      }
-
-      throw const ApiException(
-        type: ApiErrorType.unknown,
-        message: 'Unexpected response format from server.',
-      );
+      // Fallback client-side filter for generic REST endpoints without /search.
+      final all = await getProducts();
+      final lower = trimmed.toLowerCase();
+      return all
+          .where(
+            (p) =>
+                p.name.toLowerCase().contains(lower) ||
+                p.sku.toLowerCase().contains(lower) ||
+                p.supplier.toLowerCase().contains(lower),
+          )
+          .toList();
     } on DioException catch (e) {
       throw DioClient.mapDioException(e);
     }
@@ -97,7 +110,9 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
         supplier: params.supplier,
         description: params.description,
       );
-      final response = await _dio.post<dynamic>(_collectionUrl, data: payload);
+      final createUrl =
+          _isDummyJson ? '$_collectionUrl/add' : _collectionUrl;
+      final response = await _dio.post<dynamic>(createUrl, data: payload);
       final parsed = _normalizeResponseData(response.data);
 
       if (parsed is Map<dynamic, dynamic>) {
@@ -163,6 +178,38 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
     }
   }
 
+  List<ProductModel> _parseProductList(dynamic rawData) {
+    final parsed = _normalizeResponseData(rawData);
+    if (parsed == null) return const [];
+
+    if (parsed is List) {
+      return parsed
+          .whereType<Map<dynamic, dynamic>>()
+          .map((e) => ProductModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+
+    // DummyJSON returns `{ "products": [...], "total": 194, ... }`.
+    if (parsed is Map && parsed['products'] is List) {
+      return (parsed['products'] as List)
+          .whereType<Map<dynamic, dynamic>>()
+          .map((e) => ProductModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+
+    if (parsed is Map && parsed['data'] is List) {
+      return (parsed['data'] as List)
+          .whereType<Map<dynamic, dynamic>>()
+          .map((e) => ProductModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+
+    throw const ApiException(
+      type: ApiErrorType.unknown,
+      message: 'Unexpected response format from server.',
+    );
+  }
+
   /// Decodes raw JSON strings if needed and detects Beeceptor's unconfigured message.
   dynamic _normalizeResponseData(dynamic data) {
     if (data == null) return null;
@@ -176,7 +223,7 @@ class ProductRemoteDataSourceImpl implements ProductRemoteDataSource {
         throw const ApiException(
           type: ApiErrorType.endpointNotConfigured,
           message:
-              'This Beeceptor endpoint is not configured yet. Create a free CRUD API at beeceptor.com/crud-api (e.g. /api/products) and paste the URL in API Settings.',
+              'This Beeceptor endpoint is not configured yet. Create a free CRUD API at beeceptor.com/crud-api or use DummyJSON.',
         );
       }
 

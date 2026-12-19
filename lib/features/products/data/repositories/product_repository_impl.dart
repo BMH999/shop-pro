@@ -32,6 +32,11 @@ class ProductRepositoryImpl implements ProductRepository {
       : _remoteDataSource.getProducts();
 
   @override
+  Future<List<ProductEntity>> searchProducts(String query) => _useDemo
+      ? _demoDataSource.searchProducts(query)
+      : _remoteDataSource.searchProducts(query);
+
+  @override
   Future<ProductEntity> getProductById(String id) => _useDemo
       ? _demoDataSource.getProductById(id)
       : _remoteDataSource.getProductById(id);

@@ -18,6 +18,21 @@ class ProductDemoDataSource {
     return List<ProductModel>.unmodifiable(_items);
   }
 
+  Future<List<ProductModel>> searchProducts(String query) async {
+    await Future<void>.delayed(const Duration(milliseconds: 140));
+    final lower = query.trim().toLowerCase();
+    if (lower.isEmpty) return List<ProductModel>.unmodifiable(_items);
+    return _items
+        .where(
+          (p) =>
+              p.name.toLowerCase().contains(lower) ||
+              p.sku.toLowerCase().contains(lower) ||
+              p.supplier.toLowerCase().contains(lower) ||
+              p.category.label.toLowerCase().contains(lower),
+        )
+        .toList();
+  }
+
   Future<ProductModel> getProductById(String id) async {
     await Future<void>.delayed(const Duration(milliseconds: 120));
     final index = _items.indexWhere((e) => e.id == id);

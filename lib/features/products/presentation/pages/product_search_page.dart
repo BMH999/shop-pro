@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/repositories/product_repository.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
@@ -21,9 +24,14 @@ enum _SearchPreset {
   final String label;
 }
 
-/// Minimalist, instant Smart Search screen for Shop Pro.
+/// Dedicated Search screen launched from the AppBar search icon.
+///
+/// Queries DummyJSON's live `/products/search?q=...` endpoint (with debounce)
+/// and combines with smart preset filters.
 class ProductSearchPage extends StatefulWidget {
-  const ProductSearchPage({super.key});
+  const ProductSearchPage({super.key, this.repository});
+
+  final ProductRepository? repository;
 
   @override
   State<ProductSearchPage> createState() => _ProductSearchPageState();
@@ -31,20 +39,58 @@ class ProductSearchPage extends StatefulWidget {
 
 class _ProductSearchPageState extends State<ProductSearchPage> {
   final _controller = TextEditingController();
+  Timer? _debounce;
+
   String _query = '';
   _SearchPreset _preset = _SearchPreset.all;
+  bool _isSearchingRemote = false;
+  List<ProductEntity>? _remoteResults;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
-  List<ProductEntity> _computeResults(List<ProductEntity> allProducts) {
+  void _onQueryChanged(String value) {
+    setState(() => _query = value);
+    _debounce?.cancel();
+
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _remoteResults = null;
+        _isSearchingRemote = false;
+      });
+      return;
+    }
+
+    final repo = widget.repository;
+    if (repo == null) return;
+
+    _debounce = Timer(const Duration(milliseconds: 320), () async {
+      if (!mounted) return;
+      setState(() => _isSearchingRemote = true);
+      try {
+        final fetched = await repo.searchProducts(trimmed);
+        if (!mounted || _query.trim() != trimmed) return;
+        setState(() {
+          _remoteResults = fetched;
+          _isSearchingRemote = false;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _isSearchingRemote = false);
+      }
+    });
+  }
+
+  List<ProductEntity> _applyPreset(List<ProductEntity> source) {
     final normalized = _query.trim().toLowerCase();
 
-    final results = allProducts.where((p) {
-      if (normalized.isNotEmpty) {
+    final filtered = source.where((p) {
+      if (_remoteResults == null && normalized.isNotEmpty) {
         final match = p.name.toLowerCase().contains(normalized) ||
             p.sku.toLowerCase().contains(normalized) ||
             p.supplier.toLowerCase().contains(normalized) ||
@@ -61,16 +107,16 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
     }).toList();
 
     if (_preset == _SearchPreset.topValue) {
-      results.sort(
+      filtered.sort(
         (a, b) => b.inventoryRetailValue.compareTo(a.inventoryRetailValue),
       );
     } else if (_preset == _SearchPreset.highMargin) {
-      results.sort(
+      filtered.sort(
         (a, b) => b.profitMarginPercent.compareTo(a.profitMarginPercent),
       );
     }
 
-    return results;
+    return filtered;
   }
 
   @override
@@ -78,10 +124,42 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Smart Search')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: TextField(
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          onChanged: _onQueryChanged,
+          decoration: InputDecoration(
+            hintText: 'Search products, SKU, brand...',
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            filled: false,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            suffixIcon: _query.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () {
+                      _controller.clear();
+                      _onQueryChanged('');
+                    },
+                  )
+                : null,
+          ),
+        ),
+        bottom: _isSearchingRemote
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(2),
+                child: LinearProgressIndicator(minHeight: 2),
+              )
+            : null,
+      ),
       body: BlocBuilder<ProductBloc, ProductState>(
         builder: (context, state) {
-          final results = _computeResults(state.products);
+          final baseList = _remoteResults ?? state.products;
+          final results = _applyPreset(baseList);
 
           return SafeArea(
             child: Center(
@@ -91,48 +169,23 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                      child: Column(
-                        children: [
-                          TextField(
-                            controller: _controller,
-                            onChanged: (v) => setState(() => _query = v),
-                            decoration: InputDecoration(
-                              hintText: 'Search product, SKU, supplier...',
-                              prefixIcon: const Icon(
-                                Icons.search_rounded,
-                                color: AppColors.red,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: _SearchPreset.values.map((preset) {
+                            final selected = _preset == preset;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text(preset.label),
+                                selected: selected,
+                                onSelected: (_) =>
+                                    setState(() => _preset = preset),
                               ),
-                              suffixIcon: _query.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.close_rounded),
-                                      onPressed: () {
-                                        _controller.clear();
-                                        setState(() => _query = '');
-                                      },
-                                    )
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: _SearchPreset.values.map((preset) {
-                                final selected = _preset == preset;
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: ChoiceChip(
-                                    label: Text(preset.label),
-                                    selected: selected,
-                                    onSelected: (_) =>
-                                        setState(() => _preset = preset),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        ],
+                            );
+                          }).toList(),
+                        ),
                       ),
                     ),
                     Expanded(
@@ -149,7 +202,7 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                                   ),
                                   const SizedBox(height: 10),
                                   Text(
-                                    'No matches found',
+                                    'No matching products',
                                     style:
                                         theme.textTheme.titleMedium?.copyWith(
                                       fontWeight: FontWeight.w700,

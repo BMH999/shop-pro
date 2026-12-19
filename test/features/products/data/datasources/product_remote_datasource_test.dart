@@ -23,6 +23,7 @@ void main() {
     mockDio = MockDio();
     mockApiConfig = MockApiConfig();
     when(() => mockApiConfig.endpointUrl).thenReturn(baseUrl);
+    when(() => mockApiConfig.isDummyJson).thenReturn(false);
     dataSource = ProductRemoteDataSourceImpl(
       dio: mockDio,
       apiConfig: mockApiConfig,
@@ -194,6 +195,67 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('supports DummyJSON wrapped products response and /search endpoint',
+        () async {
+      const dummyBase = 'https://dummyjson.com/products';
+      when(() => mockApiConfig.endpointUrl).thenReturn(dummyBase);
+      when(() => mockApiConfig.isDummyJson).thenReturn(true);
+
+      when(() => mockDio.get<dynamic>('$dummyBase?limit=30')).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(path: '$dummyBase?limit=30'),
+          statusCode: 200,
+          data: {
+            'products': [
+              {
+                'id': 1,
+                'title': 'Essence Mascara',
+                'sku': 'BEA-001',
+                'category': 'beauty',
+                'price': 9.99,
+                'stock': 45,
+                'brand': 'Essence',
+                'thumbnail': 'https://cdn.dummyjson.com/thumb.webp',
+              },
+            ],
+            'total': 1,
+          },
+        ),
+      );
+
+      final items = await dataSource.getProducts();
+      expect(items, hasLength(1));
+      expect(items.first.name, 'Essence Mascara');
+      expect(items.first.thumbnailUrl, 'https://cdn.dummyjson.com/thumb.webp');
+
+      when(
+        () => mockDio.get<dynamic>(
+          '$dummyBase/search',
+          queryParameters: {'q': 'mascara', 'limit': 30},
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(path: '$dummyBase/search'),
+          statusCode: 200,
+          data: {
+            'products': [
+              {
+                'id': 1,
+                'title': 'Essence Mascara',
+                'sku': 'BEA-001',
+                'category': 'beauty',
+                'price': 9.99,
+                'stock': 45,
+              },
+            ],
+          },
+        ),
+      );
+
+      final searched = await dataSource.searchProducts('mascara');
+      expect(searched, hasLength(1));
     });
   });
 }

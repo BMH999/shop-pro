@@ -29,6 +29,8 @@ class CreateProductParams {
 abstract interface class ProductRepository {
   Future<List<ProductEntity>> getProducts();
 
+  Future<List<ProductEntity>> searchProducts(String query);
+
   Future<ProductEntity> getProductById(String id);
 
   Future<ProductEntity> createProduct(CreateProductParams params);

@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-/// Retail/POS product categories tailored for SME shop & restaurant inventory.
+/// Retail/POS product categories mapped cleanly from DummyJSON & custom APIs.
 enum ProductCategory {
   beverages('beverages', 'Beverages'),
   groceries('groceries', 'Groceries'),
@@ -15,11 +15,43 @@ enum ProductCategory {
   final String label;
 
   static ProductCategory fromApiValue(String? value) {
-    final normalized = value?.trim().toLowerCase();
-    return ProductCategory.values.firstWhere(
-      (c) => c.apiValue == normalized || c.label.toLowerCase() == normalized,
-      orElse: () => ProductCategory.other,
-    );
+    final normalized = value?.trim().toLowerCase() ?? '';
+    if (normalized.isEmpty) return ProductCategory.other;
+
+    for (final c in ProductCategory.values) {
+      if (c.apiValue == normalized || c.label.toLowerCase() == normalized) {
+        return c;
+      }
+    }
+
+    // Smart mapping for DummyJSON categories
+    if (normalized.contains('phone') ||
+        normalized.contains('laptop') ||
+        normalized.contains('tablet') ||
+        normalized.contains('accessor')) {
+      return ProductCategory.electronics;
+    }
+    if (normalized.contains('shirt') ||
+        normalized.contains('dress') ||
+        normalized.contains('shoe') ||
+        normalized.contains('watch') ||
+        normalized.contains('bag') ||
+        normalized.contains('top')) {
+      return ProductCategory.apparel;
+    }
+    if (normalized.contains('beauty') ||
+        normalized.contains('fragrance') ||
+        normalized.contains('skin') ||
+        normalized.contains('furniture') ||
+        normalized.contains('home') ||
+        normalized.contains('kitchen')) {
+      return ProductCategory.supplies;
+    }
+    if (normalized.contains('grocer') || normalized.contains('food')) {
+      return ProductCategory.groceries;
+    }
+
+    return ProductCategory.other;
   }
 }
 
@@ -47,7 +79,7 @@ enum ProductSortOption {
   final String label;
 }
 
-/// Core domain entity representing a retail/POS product in ShopPro Inventory.
+/// Core domain entity representing a retail/POS product in Shop Pro.
 class ProductEntity extends Equatable {
   const ProductEntity({
     required this.id,
@@ -60,6 +92,8 @@ class ProductEntity extends Equatable {
     this.lowStockThreshold = 10,
     this.supplier = '',
     this.description = '',
+    this.thumbnailUrl,
+    this.rating,
     this.createdAt,
     this.updatedAt,
   });
@@ -74,6 +108,8 @@ class ProductEntity extends Equatable {
   final int lowStockThreshold;
   final String supplier;
   final String description;
+  final String? thumbnailUrl;
+  final double? rating;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -107,6 +143,8 @@ class ProductEntity extends Equatable {
     int? lowStockThreshold,
     String? supplier,
     String? description,
+    String? thumbnailUrl,
+    double? rating,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -121,6 +159,8 @@ class ProductEntity extends Equatable {
       lowStockThreshold: lowStockThreshold ?? this.lowStockThreshold,
       supplier: supplier ?? this.supplier,
       description: description ?? this.description,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      rating: rating ?? this.rating,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -138,6 +178,8 @@ class ProductEntity extends Equatable {
         lowStockThreshold,
         supplier,
         description,
+        thumbnailUrl,
+        rating,
         createdAt,
         updatedAt,
       ];

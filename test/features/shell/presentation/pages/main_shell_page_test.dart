@@ -5,6 +5,7 @@ import 'package:crud_api_integration/features/products/domain/entities/product_e
 import 'package:crud_api_integration/features/products/presentation/bloc/product_bloc.dart';
 import 'package:crud_api_integration/features/products/presentation/bloc/product_event.dart';
 import 'package:crud_api_integration/features/products/presentation/bloc/product_state.dart';
+import 'package:crud_api_integration/features/products/presentation/pages/product_search_page.dart';
 import 'package:crud_api_integration/features/shell/presentation/pages/main_shell_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,29 +25,29 @@ void main() {
     mockBloc = MockProductBloc();
     mockApiConfig = MockApiConfig();
     when(() => mockApiConfig.endpointUrl)
-        .thenReturn('https://shoppro.free.beeceptor.com/api/products');
+        .thenReturn('https://dummyjson.com/products');
     when(() => mockBloc.state).thenReturn(
       const ProductState(
         status: ProductListStatus.loaded,
-        dataSourceMode: DataSourceMode.demo,
+        dataSourceMode: DataSourceMode.liveApi,
         products: [
           ProductEntity(
-            id: 'p1',
-            sku: 'BEV-1001',
-            name: 'Arabica Espresso Beans',
-            category: ProductCategory.beverages,
-            unitPrice: 24.50,
-            costPrice: 14.00,
+            id: '1',
+            sku: 'BEA-001',
+            name: 'Essence Mascara',
+            category: ProductCategory.supplies,
+            unitPrice: 9.99,
+            costPrice: 6.19,
             stockQuantity: 4,
             lowStockThreshold: 10,
-            supplier: 'Highland Roasters',
+            supplier: 'Essence',
           ),
         ],
       ),
     );
   });
 
-  testWidgets('navigates cleanly across all 4 Bottom Navigation tabs',
+  testWidgets('navigates across 3 Bottom Navigation tabs and AppBar search',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -59,13 +60,17 @@ void main() {
     );
 
     expect(find.text('Inventory'), findsOneWidget);
-    expect(find.text('Search'), findsOneWidget);
     expect(find.text('Analytics'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
 
-    await tester.tap(find.text('Search'));
+    // Tapping AppBar search icon pushes dedicated ProductSearchPage
+    await tester.tap(find.byIcon(Icons.search_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Smart Search'), findsOneWidget);
+    expect(find.byType(ProductSearchPage), findsOneWidget);
+
+    // Return to shell and verify Analytics + Settings tabs
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Analytics'));
     await tester.pumpAndSettle();
@@ -74,6 +79,6 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Data Source & Beeceptor REST API'), findsOneWidget);
+    expect(find.text('REST API Source (DummyJSON / Beeceptor)'), findsOneWidget);
   });
 }

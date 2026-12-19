@@ -79,7 +79,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                   children: [
                     Text(
-                      'Data Source & Beeceptor REST API',
+                      'REST API Source (DummyJSON / Beeceptor)',
                       style: theme.textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -128,9 +128,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                   controller: _urlController,
                                   keyboardType: TextInputType.url,
                                   decoration: const InputDecoration(
-                                    labelText: 'Beeceptor URL',
-                                    hintText:
-                                        'https://<id>.free.beeceptor.com/api/products',
+                                    labelText: 'API Endpoint URL',
+                                    hintText: 'https://dummyjson.com/products',
                                   ),
                                   validator: (value) {
                                     if (value == null ||

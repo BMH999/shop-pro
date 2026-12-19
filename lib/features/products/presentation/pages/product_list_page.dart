@@ -4,9 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/api_config.dart';
+import '../../../../core/di/service_locator.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/repositories/product_repository.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
@@ -16,6 +18,7 @@ import '../widgets/inventory_summary_header.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_form_sheet.dart';
 import 'product_detail_page.dart';
+import 'product_search_page.dart';
 
 /// Clean, minimalist primary Inventory screen for Shop Pro.
 ///
@@ -175,6 +178,24 @@ class _ProductListPageState extends State<ProductListPage> {
               ],
             ),
             actions: [
+              IconButton(
+                tooltip: 'Search products',
+                icon: const Icon(Icons.search_rounded),
+                onPressed: () {
+                  final bloc = context.read<ProductBloc>();
+                  final repo = sl.isRegistered<ProductRepository>()
+                      ? sl<ProductRepository>()
+                      : null;
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BlocProvider.value(
+                        value: bloc,
+                        child: ProductSearchPage(repository: repo),
+                      ),
+                    ),
+                  );
+                },
+              ),
               PopupMenuButton<ProductSortOption>(
                 tooltip: 'Sort',
                 icon: const Icon(Icons.swap_vert_rounded),

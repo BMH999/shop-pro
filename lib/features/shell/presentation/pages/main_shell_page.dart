@@ -7,14 +7,12 @@ import '../../../products/presentation/bloc/product_bloc.dart';
 import '../../../products/presentation/bloc/product_state.dart';
 import '../../../products/presentation/pages/inventory_analytics_page.dart';
 import '../../../products/presentation/pages/product_list_page.dart';
-import '../../../products/presentation/pages/product_search_page.dart';
 import '../../../products/presentation/pages/settings_page.dart';
 
-/// Main 4-tab navigation shell for Shop Pro:
-/// 1. Inventory (Catalog & CRUD)
-/// 2. Search (Smart Search & Presets)
-/// 3. Analytics (Valuation, Category Breakdown & Restock Center)
-/// 4. Settings (Data Source Mode, Beeceptor API, Theme & CSV Export)
+/// Clean 3-tab navigation shell for Shop Pro:
+/// 1. Inventory (Catalog, CRUD & AppBar Search launcher)
+/// 2. Analytics (Profit, Category Breakdown & Restock Center)
+/// 3. Settings (DummyJSON / Beeceptor API, Offline Demo, Dark Mode, CSV)
 class MainShellPage extends StatefulWidget {
   const MainShellPage({super.key, required this.apiConfig});
 
@@ -34,7 +32,6 @@ class _MainShellPageState extends State<MainShellPage> {
     super.initState();
     _pages = [
       ProductListPage(apiConfig: widget.apiConfig),
-      const ProductSearchPage(),
       const InventoryAnalyticsPage(),
       SettingsPage(apiConfig: widget.apiConfig),
     ];
@@ -87,14 +84,6 @@ class _MainShellPageState extends State<MainShellPage> {
                     color: AppColors.red,
                   ),
                   label: 'Inventory',
-                ),
-                const NavigationDestination(
-                  icon: Icon(Icons.search_rounded),
-                  selectedIcon: Icon(
-                    Icons.search_rounded,
-                    color: AppColors.red,
-                  ),
-                  label: 'Search',
                 ),
                 NavigationDestination(
                   icon: Badge(
