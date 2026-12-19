@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/shimmer_box.dart';
 import '../../domain/entities/product_entity.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
@@ -162,16 +163,47 @@ class ProductDetailPage extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: bannerInk.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: Icon(
-                                    _categoryIcon(product.category),
-                                    color: bannerInk,
-                                    size: 26,
+                                SizedBox(
+                                  width: 56,
+                                  child: AspectRatio(
+                                    aspectRatio: 1,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: Container(
+                                        color: bannerInk.withValues(alpha: 0.16),
+                                        child: product.thumbnailUrl != null &&
+                                                product.thumbnailUrl!
+                                                    .trim()
+                                                    .isNotEmpty
+                                            ? Image.network(
+                                                product.thumbnailUrl!,
+                                                fit: BoxFit.cover,
+                                                loadingBuilder:
+                                                    (context, child, progress) {
+                                                  if (progress == null) {
+                                                    return child;
+                                                  }
+                                                  return const ShimmerBox(
+                                                    borderRadius:
+                                                        BorderRadius.all(
+                                                      Radius.circular(14),
+                                                    ),
+                                                  );
+                                                },
+                                                errorBuilder: (_, _, _) => Icon(
+                                                  _categoryIcon(
+                                                      product.category),
+                                                  color: bannerInk,
+                                                  size: 26,
+                                                ),
+                                              )
+                                            : Icon(
+                                                _categoryIcon(product.category),
+                                                color: bannerInk,
+                                                size: 26,
+                                              ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),

@@ -1,108 +1,112 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Animated pulsing skeleton placeholder list shown while inventory loads.
-class InventorySkeletonLoader extends StatefulWidget {
-  const InventorySkeletonLoader({super.key, this.itemCount = 4});
+import '../../../../core/widgets/shimmer_box.dart';
+
+/// Exact aspect-ratio shimmer skeleton matching [ProductCard] geometry
+/// responsively across mobile (1-column) and tablet/desktop (2-column).
+class InventorySkeletonLoader extends StatelessWidget {
+  const InventorySkeletonLoader({super.key, this.itemCount = 6});
 
   final int itemCount;
 
   @override
-  State<InventorySkeletonLoader> createState() =>
-      _InventorySkeletonLoaderState();
-}
-
-class _InventorySkeletonLoaderState extends State<InventorySkeletonLoader>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _opacity;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
-    _opacity = Tween<double>(begin: 0.35, end: 0.85).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final baseColor = Theme.of(context).colorScheme.surfaceContainerHighest;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 620;
 
-    return AnimatedBuilder(
-      animation: _opacity,
-      builder: (context, _) {
+        if (isWide) {
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 96),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              mainAxisExtent: 176,
+            ),
+            itemCount: itemCount,
+            itemBuilder: (_, _) => const _ProductSkeletonCard(),
+          );
+        }
+
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-          itemCount: widget.itemCount,
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 96),
+          itemCount: itemCount,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, _) {
-            return Opacity(
-              opacity: _opacity.value,
-              child: Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          _Bar(width: 72, height: 14, color: baseColor),
-                          const SizedBox(width: 8),
-                          _Bar(width: 64, height: 18, color: baseColor),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      _Bar(width: 210, height: 18, color: baseColor),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          _Bar(width: 86, height: 22, color: baseColor),
-                          const Spacer(),
-                          _Bar(width: 108, height: 36, color: baseColor),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
+          itemBuilder: (_, _) => const _ProductSkeletonCard(),
         );
       },
     );
   }
 }
 
-class _Bar extends StatelessWidget {
-  const _Bar({
-    required this.width,
-    required this.height,
-    required this.color,
-  });
-
-  final double width;
-  final double height;
-  final Color color;
+class _ProductSkeletonCard extends StatelessWidget {
+  const _ProductSkeletonCard();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(
+                  width: 56,
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: ShimmerBox(
+                      borderRadius: BorderRadius.all(Radius.circular(12)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          ShimmerBox(width: 74, height: 13),
+                          SizedBox(width: 8),
+                          ShimmerBox(
+                            width: 68,
+                            height: 20,
+                            borderRadius: BorderRadius.all(Radius.circular(20)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      const ShimmerBox(width: double.infinity, height: 16),
+                      const SizedBox(height: 6),
+                      ShimmerBox(
+                        width: 110,
+                        height: 12,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Row(
+              children: [
+                ShimmerBox(width: 78, height: 22),
+                Spacer(),
+                ShimmerBox(
+                  width: 96,
+                  height: 34,
+                  borderRadius: BorderRadius.all(Radius.circular(10)),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

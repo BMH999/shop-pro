@@ -377,69 +377,119 @@ class _ProductListPageState extends State<ProductListPage> {
 
     return RefreshIndicator(
       onRefresh: _handleRefresh,
-      child: ListView.separated(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 96),
-        itemCount: visibleItems.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          if (index == visibleItems.length) {
-            return _PaginationFooter(
-              visibleCount: visibleItems.length,
-              totalCount: allFiltered.length,
-              hasMore: state.hasMore,
-              isLoadingMore: state.isLoadingMore,
-              onLoadMore: () => context
-                  .read<ProductBloc>()
-                  .add(const ProductsLoadMoreRequested()),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 620;
+
+          if (isWide) {
+            return CustomScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      mainAxisExtent: 176,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _buildProductTile(
+                        context,
+                        visibleItems[index],
+                      ),
+                      childCount: visibleItems.length,
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                  sliver: SliverToBoxAdapter(
+                    child: _PaginationFooter(
+                      visibleCount: visibleItems.length,
+                      totalCount: allFiltered.length,
+                      hasMore: state.hasMore,
+                      isLoadingMore: state.isLoadingMore,
+                      onLoadMore: () => context
+                          .read<ProductBloc>()
+                          .add(const ProductsLoadMoreRequested()),
+                    ),
+                  ),
+                ),
+              ],
             );
           }
 
-          final product = visibleItems[index];
-          return Dismissible(
-            key: ValueKey('product_${product.id}'),
-            direction: DismissDirection.endToStart,
-            background: Container(
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 20),
-              decoration: BoxDecoration(
-                color: AppColors.red,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Icon(
-                Icons.delete_outline_rounded,
-                color: AppColors.white,
-              ),
-            ),
-            confirmDismiss: (_) => _confirmDelete(product),
-            onDismissed: (_) {
-              context.read<ProductBloc>().add(ProductDeleted(product.id));
-            },
-            child: ProductCard(
-              product: product,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => BlocProvider.value(
-                      value: context.read<ProductBloc>(),
-                      child: ProductDetailPage(productId: product.id),
-                    ),
-                  ),
+          return ListView.separated(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 96),
+            itemCount: visibleItems.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              if (index == visibleItems.length) {
+                return _PaginationFooter(
+                  visibleCount: visibleItems.length,
+                  totalCount: allFiltered.length,
+                  hasMore: state.hasMore,
+                  isLoadingMore: state.isLoadingMore,
+                  onLoadMore: () => context
+                      .read<ProductBloc>()
+                      .add(const ProductsLoadMoreRequested()),
                 );
-              },
-              onIncrementStock: () {
-                context.read<ProductBloc>().add(
-                      ProductStockAdjusted(productId: product.id, delta: 1),
-                    );
-              },
-              onDecrementStock: () {
-                context.read<ProductBloc>().add(
-                      ProductStockAdjusted(productId: product.id, delta: -1),
-                    );
-              },
+              }
+              return _buildProductTile(context, visibleItems[index]);
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildProductTile(BuildContext context, ProductEntity product) {
+    return Dismissible(
+      key: ValueKey('product_${product.id}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: AppColors.red,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Icon(
+          Icons.delete_outline_rounded,
+          color: AppColors.white,
+        ),
+      ),
+      confirmDismiss: (_) => _confirmDelete(product),
+      onDismissed: (_) {
+        context.read<ProductBloc>().add(ProductDeleted(product.id));
+      },
+      child: ProductCard(
+        product: product,
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => BlocProvider.value(
+                value: context.read<ProductBloc>(),
+                child: ProductDetailPage(productId: product.id),
+              ),
             ),
           );
+        },
+        onIncrementStock: () {
+          context.read<ProductBloc>().add(
+                ProductStockAdjusted(productId: product.id, delta: 1),
+              );
+        },
+        onDecrementStock: () {
+          context.read<ProductBloc>().add(
+                ProductStockAdjusted(productId: product.id, delta: -1),
+              );
         },
       ),
     );

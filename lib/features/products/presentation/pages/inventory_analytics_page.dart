@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/shimmer_box.dart';
 import '../../domain/entities/product_entity.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
@@ -26,6 +27,40 @@ class InventoryAnalyticsPage extends StatelessWidget {
       ),
       body: BlocBuilder<ProductBloc, ProductState>(
         builder: (context, state) {
+          if (state.status == ProductListStatus.initial ||
+              state.status == ProductListStatus.loading) {
+            return SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 880),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                    children: const [
+                      ShimmerBox(
+                        height: 146,
+                        borderRadius: BorderRadius.all(Radius.circular(20)),
+                      ),
+                      SizedBox(height: 20),
+                      ShimmerBox(width: 180, height: 18),
+                      SizedBox(height: 10),
+                      ShimmerBox(
+                        height: 180,
+                        borderRadius: BorderRadius.all(Radius.circular(16)),
+                      ),
+                      SizedBox(height: 20),
+                      ShimmerBox(width: 160, height: 18),
+                      SizedBox(height: 10),
+                      ShimmerBox(
+                        height: 82,
+                        borderRadius: BorderRadius.all(Radius.circular(16)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+
           final products = state.products;
           final totalRetail = state.totalInventoryValue;
           final totalCost = products.fold<double>(
