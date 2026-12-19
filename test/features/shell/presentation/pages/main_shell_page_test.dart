@@ -81,4 +81,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('REST API Source (DummyJSON / Beeceptor)'), findsOneWidget);
   });
+
+  testWidgets('renders all screens with zero RenderFlex overflow at 320px width',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    when(() => mockBloc.state).thenReturn(
+      const ProductState(
+        status: ProductListStatus.loaded,
+        dataSourceMode: DataSourceMode.liveApi,
+        products: [
+          ProductEntity(
+            id: '1',
+            sku: 'BEA-ESS-ESS-ULTRA-LONG-SKU-0001',
+            name: 'Super Long Enterprise POS Product Name That Should Ellipsize Cleanly',
+            category: ProductCategory.electronics,
+            unitPrice: 12450.99,
+            costPrice: 7800.50,
+            stockQuantity: 4,
+            lowStockThreshold: 10,
+            supplier: 'Very Long International Distribution Company Ltd.',
+            description: 'Detailed notes for narrow mobile viewport testing.',
+          ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: BlocProvider<ProductBloc>.value(
+          value: mockBloc,
+          child: MainShellPage(apiConfig: mockApiConfig),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Open ProductDetailPage from card
+    await tester.tap(find.text('BEA-ESS-ESS-ULTRA-LONG-SKU-0001'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Open Search page
+    await tester.tap(find.byIcon(Icons.search_rounded));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Switch to Analytics and Settings
+    await tester.tap(find.text('Analytics'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
 }

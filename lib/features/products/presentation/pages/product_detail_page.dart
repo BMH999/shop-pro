@@ -150,18 +150,14 @@ class ProductDetailPage extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
-                  // Hero Identity Banner
-                  Hero(
-                    tag: 'product_hero_${product.id}',
-                    child: Material(
-                      color: Colors.transparent,
-                      child: Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: bannerFill,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Column(
+                  // Identity Banner
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: bannerFill,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
@@ -194,14 +190,19 @@ class ProductDetailPage extends StatelessWidget {
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Text(
-                                              product.sku,
-                                              style: theme.textTheme.labelMedium
-                                                  ?.copyWith(
-                                                color: bannerInk.withValues(
-                                                    alpha: 0.92),
-                                                fontWeight: FontWeight.w700,
-                                                letterSpacing: 0.6,
+                                            Flexible(
+                                              child: Text(
+                                                product.sku,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: theme
+                                                    .textTheme.labelMedium
+                                                    ?.copyWith(
+                                                  color: bannerInk.withValues(
+                                                      alpha: 0.92),
+                                                  fontWeight: FontWeight.w700,
+                                                  letterSpacing: 0.6,
+                                                ),
                                               ),
                                             ),
                                             const SizedBox(width: 4),
@@ -251,10 +252,16 @@ class ProductDetailPage extends StatelessWidget {
                                     color: bannerInk.withValues(alpha: 0.82),
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    product.supplier,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: bannerInk.withValues(alpha: 0.88),
+                                  Expanded(
+                                    child: Text(
+                                      product.supplier,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                        color:
+                                            bannerInk.withValues(alpha: 0.88),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -263,8 +270,6 @@ class ProductDetailPage extends StatelessWidget {
                           ],
                         ),
                       ),
-                    ),
-                  ),
                   const SizedBox(height: 16),
 
                   // Financial Insights 2x2 Grid
@@ -322,15 +327,19 @@ class ProductDetailPage extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                'Stock Health & Controls',
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                              Expanded(
+                                child: Text(
+                                  'Stock Health & Controls',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 8),
                               Text(
-                                '${product.stockQuantity} / $optimalStock target',
+                                '${product.stockQuantity} / $optimalStock',
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: healthColor,
                                   fontWeight: FontWeight.w700,
@@ -351,70 +360,88 @@ class ProductDetailPage extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              _StockStepButton(
-                                label: '-5',
-                                onPressed: product.stockQuantity > 0
-                                    ? () => context.read<ProductBloc>().add(
-                                          ProductStockAdjusted(
-                                            productId: product.id,
-                                            delta: -5,
-                                          ),
-                                        )
-                                    : null,
+                              Expanded(
+                                child: _StockStepButton(
+                                  label: '-5',
+                                  onPressed: product.stockQuantity > 0
+                                      ? () => context.read<ProductBloc>().add(
+                                            ProductStockAdjusted(
+                                              productId: product.id,
+                                              delta: -5,
+                                            ),
+                                          )
+                                      : null,
+                                ),
                               ),
-                              _StockStepButton(
-                                label: '-1',
-                                onPressed: product.stockQuantity > 0
-                                    ? () => context.read<ProductBloc>().add(
-                                          ProductStockAdjusted(
-                                            productId: product.id,
-                                            delta: -1,
-                                          ),
-                                        )
-                                    : null,
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: _StockStepButton(
+                                  label: '-1',
+                                  onPressed: product.stockQuantity > 0
+                                      ? () => context.read<ProductBloc>().add(
+                                            ProductStockAdjusted(
+                                              productId: product.id,
+                                              delta: -1,
+                                            ),
+                                          )
+                                      : null,
+                                ),
                               ),
-                              Column(
-                                children: [
-                                  Text(
-                                    '${product.stockQuantity}',
-                                    style:
-                                        theme.textTheme.headlineSmall?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  Text(
-                                    'units',
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              _StockStepButton(
-                                label: '+1',
-                                filled: true,
-                                onPressed: () => context
-                                    .read<ProductBloc>()
-                                    .add(
-                                      ProductStockAdjusted(
-                                        productId: product.id,
-                                        delta: 1,
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        '${product.stockQuantity}',
+                                        style: theme.textTheme.titleLarge
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
                                     ),
-                              ),
-                              _StockStepButton(
-                                label: '+5',
-                                filled: true,
-                                onPressed: () => context
-                                    .read<ProductBloc>()
-                                    .add(
-                                      ProductStockAdjusted(
-                                        productId: product.id,
-                                        delta: 5,
+                                    Text(
+                                      'units',
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
                                       ),
                                     ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: _StockStepButton(
+                                  label: '+1',
+                                  filled: true,
+                                  onPressed: () => context
+                                      .read<ProductBloc>()
+                                      .add(
+                                        ProductStockAdjusted(
+                                          productId: product.id,
+                                          delta: 1,
+                                        ),
+                                      ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: _StockStepButton(
+                                  label: '+5',
+                                  filled: true,
+                                  onPressed: () => context
+                                      .read<ProductBloc>()
+                                      .add(
+                                        ProductStockAdjusted(
+                                          productId: product.id,
+                                          delta: 5,
+                                        ),
+                                      ),
+                                ),
                               ),
                             ],
                           ),
@@ -536,8 +563,8 @@ class _StockStepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(52, 40)),
-      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
+      minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -587,11 +614,15 @@ class _MetricCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              value,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: valueColor,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: valueColor,
+                ),
               ),
             ),
             const SizedBox(height: 2),

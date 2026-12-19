@@ -174,7 +174,9 @@ class _ProductListPageState extends State<ProductListPage> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Text('Shop Pro'),
+                const Flexible(
+                  child: Text('Shop Pro', overflow: TextOverflow.ellipsis),
+                ),
               ],
             ),
             actions: [

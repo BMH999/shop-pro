@@ -5,7 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 import 'product_badges.dart';
 
-/// Clean, uncluttered card for a single [ProductEntity] with live stock stepper.
+/// Clean, overflow-safe card for a single [ProductEntity] with live stock stepper.
 class ProductCard extends StatelessWidget {
   const ProductCard({
     super.key,
@@ -29,112 +29,117 @@ class ProductCard extends StatelessWidget {
     final theme = Theme.of(context);
     final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
 
-    return Hero(
-      tag: 'product_hero_${product.id}',
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: InkWell(
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
           child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (product.thumbnailUrl != null &&
-                    product.thumbnailUrl!.trim().isNotEmpty) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: 54,
-                      height: 54,
-                      color: AppColors.offWhite,
-                      child: Image.network(
-                        product.thumbnailUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.inventory_2_outlined,
-                          color: AppColors.red,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            product.sku,
-                            style: theme.textTheme.labelSmall?.copyWith(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (product.thumbnailUrl != null &&
+                        product.thumbnailUrl!.trim().isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          width: 52,
+                          height: 52,
+                          color: AppColors.offWhite,
+                          child: Image.network(
+                            product.thumbnailUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.inventory_2_outlined,
                               color: AppColors.red,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.4,
+                              size: 24,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          StockStatusBadge(status: product.stockStatus),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        product.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Row(
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  product.sku,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.red,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              StockStatusBadge(status: product.stockStatus),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
                           Text(
-                            currency.format(product.unitPrice),
+                            product.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: theme.colorScheme.onSurface,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           if (product.supplier.trim().isNotEmpty) ...[
+                            const SizedBox(height: 2),
                             Text(
-                              '  •  ',
+                              product.supplier,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                product.supplier,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
                               ),
                             ),
                           ],
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                _QuickStockStepper(
-                  quantity: product.stockQuantity,
-                  onDecrement:
-                      product.stockQuantity > 0 ? onDecrementStock : null,
-                  onIncrement: onIncrementStock,
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          currency.format(product.unitPrice),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _QuickStockStepper(
+                      quantity: product.stockQuantity,
+                      onDecrement:
+                          product.stockQuantity > 0 ? onDecrementStock : null,
+                      onIncrement: onIncrementStock,
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -156,7 +161,7 @@ class _QuickStockStepper extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkBg : AppColors.offWhite,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isDark ? AppColors.darkBorder : AppColors.border,
         ),
@@ -167,12 +172,14 @@ class _QuickStockStepper extends StatelessWidget {
           IconButton(
             tooltip: 'Decrease stock',
             visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            padding: EdgeInsets.zero,
             iconSize: 16,
             onPressed: onDecrement,
             icon: const Icon(Icons.remove_rounded),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Text(
               '$quantity',
               style: theme.textTheme.titleSmall?.copyWith(
@@ -183,6 +190,8 @@ class _QuickStockStepper extends StatelessWidget {
           IconButton(
             tooltip: 'Increase stock',
             visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            padding: EdgeInsets.zero,
             iconSize: 16,
             onPressed: onIncrement,
             icon: const Icon(Icons.add_rounded),

@@ -200,6 +200,7 @@ class _ProductFormSheetState extends State<ProductFormSheet> {
                     flex: 3,
                     child: DropdownButtonFormField<ProductCategory>(
                       initialValue: _category,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Category',
                       ),

@@ -86,30 +86,40 @@ class InventoryAnalyticsPage extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            currency.format(estProfit),
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              color: AppColors.white,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.6,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              currency.format(estProfit),
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                color: AppColors.white,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.6,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              _BannerStat(
-                                label: 'Retail Value',
-                                value: currency.format(totalRetail),
+                              Expanded(
+                                child: _BannerStat(
+                                  label: 'Retail Value',
+                                  value: currency.format(totalRetail),
+                                ),
                               ),
-                              const SizedBox(width: 24),
-                              _BannerStat(
-                                label: 'Cost Basis',
-                                value: currency.format(totalCost),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _BannerStat(
+                                  label: 'Cost Basis',
+                                  value: currency.format(totalCost),
+                                ),
                               ),
-                              const SizedBox(width: 24),
-                              _BannerStat(
-                                label: 'Avg Margin',
-                                value: '${avgMargin.toStringAsFixed(1)}%',
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _BannerStat(
+                                  label: 'Avg Margin',
+                                  value: '${avgMargin.toStringAsFixed(1)}%',
+                                ),
                               ),
                             ],
                           ),
@@ -146,23 +156,19 @@ class InventoryAnalyticsPage extends StatelessWidget {
                                       children: [
                                         Row(
                                           children: [
-                                            Text(
-                                              entry.key.label,
-                                              style: theme.textTheme.bodyMedium
-                                                  ?.copyWith(
-                                                fontWeight: FontWeight.w700,
+                                            Expanded(
+                                              child: Text(
+                                                '${entry.key.label} ($count)',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: theme
+                                                    .textTheme.bodyMedium
+                                                    ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
                                               ),
                                             ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              '($count SKUs)',
-                                              style: theme.textTheme.labelSmall
-                                                  ?.copyWith(
-                                                color: theme.colorScheme
-                                                    .onSurfaceVariant,
-                                              ),
-                                            ),
-                                            const Spacer(),
+                                            const SizedBox(width: 8),
                                             Text(
                                               currency.format(entry.value),
                                               style: theme.textTheme.bodyMedium
@@ -196,10 +202,14 @@ class InventoryAnalyticsPage extends StatelessWidget {
                     // Restock Action Center
                     Row(
                       children: [
-                        Text(
-                          'Restock Action Center',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
+                        Flexible(
+                          child: Text(
+                            'Restock Action Center',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -280,10 +290,12 @@ class InventoryAnalyticsPage extends StatelessWidget {
                               ),
                               subtitle: Padding(
                                 padding: const EdgeInsets.only(top: 6),
-                                child: Row(
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     StockStatusBadge(status: item.stockStatus),
-                                    const SizedBox(width: 8),
                                     Text(
                                       '${item.stockQuantity} left',
                                       style: theme.textTheme.labelSmall,
@@ -337,12 +349,16 @@ class _BannerStat extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          value,
-          style: const TextStyle(
-            color: AppColors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: AppColors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],

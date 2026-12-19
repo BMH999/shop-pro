@@ -83,7 +83,12 @@ class _ApiSettingsDialogState extends State<ApiSettingsDialog> {
         children: [
           Icon(Icons.hub_rounded),
           SizedBox(width: 10),
-          Text('Data Source & API'),
+          Expanded(
+            child: Text(
+              'Data Source & API',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
       content: Form(

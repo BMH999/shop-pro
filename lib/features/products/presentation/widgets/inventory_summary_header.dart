@@ -59,17 +59,22 @@ class InventorySummaryHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      currency.format(totalInventoryValue),
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: AppColors.white,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.6,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        currency.format(totalInventoryValue),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: AppColors.white,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.6,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -215,11 +220,14 @@ class _KpiTile extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text(
-              '$count',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: countColor,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$count',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: countColor,
+                ),
               ),
             ),
             const SizedBox(height: 1),

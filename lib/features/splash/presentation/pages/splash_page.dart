@@ -151,9 +151,11 @@ class _SplashPageState extends State<SplashPage>
                     const SizedBox(height: 26),
 
                     // Letter-by-letter animated reveal for "Shop Pro"
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: List.generate(chars.length, (i) {
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(chars.length, (i) {
                         final start = 0.22 + (i * 0.045);
                         final end = (start + 0.12).clamp(0.0, 0.78);
                         final progress = Interval(
@@ -179,6 +181,7 @@ class _SplashPageState extends State<SplashPage>
                           ),
                         );
                       }),
+                      ),
                     ),
                     const SizedBox(height: 12),
 
