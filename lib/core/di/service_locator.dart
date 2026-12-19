@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/products/data/datasources/product_demo_datasource.dart';
 import '../../features/products/data/datasources/product_remote_datasource.dart';
 import '../../features/products/data/repositories/product_repository_impl.dart';
 import '../../features/products/domain/repositories/product_repository.dart';
@@ -11,7 +12,7 @@ import '../network/dio_client.dart';
 
 final sl = GetIt.instance;
 
-/// Registers all core services, repositories, and BLoCs.
+/// Registers all core services, datasources, repositories, and BLoCs.
 Future<void> initServiceLocator() async {
   // Core
   final sharedPreferences = await SharedPreferences.getInstance();
@@ -27,8 +28,15 @@ Future<void> initServiceLocator() async {
       apiConfig: sl(),
     ),
   );
+  sl.registerLazySingleton<ProductDemoDataSource>(
+    () => ProductDemoDataSource(),
+  );
   sl.registerLazySingleton<ProductRepository>(
-    () => ProductRepositoryImpl(remoteDataSource: sl()),
+    () => ProductRepositoryImpl(
+      remoteDataSource: sl(),
+      demoDataSource: sl(),
+      apiConfig: sl(),
+    ),
   );
 
   // Products Feature — Presentation

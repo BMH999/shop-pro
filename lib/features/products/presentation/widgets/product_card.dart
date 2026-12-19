@@ -28,9 +28,11 @@ class ProductCard extends StatelessWidget {
     final theme = Theme.of(context);
     final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
+    return Hero(
+      tag: 'product_hero_${product.id}',
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
@@ -168,6 +170,7 @@ class ProductCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

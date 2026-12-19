@@ -76,12 +76,19 @@ class _ProductListPageState extends State<ProductListPage> {
     return confirmed ?? false;
   }
 
-  Future<void> _openApiSettings() async {
+  Future<void> _openApiSettings(DataSourceMode currentMode) async {
     await ApiSettingsDialog.show(
       context,
       currentUrl: widget.apiConfig.endpointUrl,
-      onSave: (newUrl) {
+      currentMode: currentMode,
+      onSaveLiveUrl: (newUrl) {
         context.read<ProductBloc>().add(ApiEndpointUpdated(newUrl));
+      },
+      onSwitchMode: (mode) {
+        context.read<ProductBloc>().add(DataSourceModeChanged(mode));
+      },
+      onResetDemoData: () {
+        context.read<ProductBloc>().add(const DemoDataReset());
       },
     );
   }
@@ -126,6 +133,13 @@ class _ProductListPageState extends State<ProductListPage> {
               ],
             ),
             actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: _DataModePill(
+                  mode: state.dataSourceMode,
+                  onTap: () => _openApiSettings(state.dataSourceMode),
+                ),
+              ),
               PopupMenuButton<ProductSortOption>(
                 tooltip: 'Sort inventory',
                 icon: const Icon(Icons.sort_rounded),
@@ -152,11 +166,6 @@ class _ProductListPageState extends State<ProductListPage> {
                       ),
                     )
                     .toList(),
-              ),
-              IconButton(
-                tooltip: 'Beeceptor API Settings',
-                icon: const Icon(Icons.api_rounded),
-                onPressed: _openApiSettings,
               ),
               IconButton(
                 tooltip: 'Refresh',
@@ -297,7 +306,10 @@ class _ProductListPageState extends State<ProductListPage> {
         message: state.errorMessage ?? 'Unable to load inventory.',
         isConfigIssue: state.errorType == ApiErrorType.endpointNotConfigured,
         onRetry: () => context.read<ProductBloc>().add(const ProductsFetched()),
-        onConfigureApi: _openApiSettings,
+        onConfigureApi: () => _openApiSettings(state.dataSourceMode),
+        onTryDemoMode: () => context
+            .read<ProductBloc>()
+            .add(const DataSourceModeChanged(DataSourceMode.demo)),
       );
     }
 
@@ -427,18 +439,81 @@ class _ProductListPageState extends State<ProductListPage> {
   }
 }
 
+class _DataModePill extends StatelessWidget {
+  const _DataModePill({
+    required this.mode,
+    required this.onTap,
+  });
+
+  final DataSourceMode mode;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDemo = mode == DataSourceMode.demo;
+    final dotColor =
+        isDemo ? const Color(0xFFD97706) : const Color(0xFF16A34A);
+    final bgColor = isDemo
+        ? const Color(0xFFFEF3C7)
+        : const Color(0xFFDCFCE7);
+    final textColor = isDemo
+        ? const Color(0xFF92400E)
+        : const Color(0xFF166534);
+
+    return Tooltip(
+      message: 'Tap to switch between Demo Data & Live Beeceptor API',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                isDemo ? 'DEMO' : 'LIVE API',
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ErrorStateView extends StatelessWidget {
   const _ErrorStateView({
     required this.message,
     required this.isConfigIssue,
     required this.onRetry,
     required this.onConfigureApi,
+    required this.onTryDemoMode,
   });
 
   final String message;
   final bool isConfigIssue;
   final VoidCallback onRetry;
   final VoidCallback onConfigureApi;
+  final VoidCallback onTryDemoMode;
 
   @override
   Widget build(BuildContext context) {
@@ -480,7 +555,7 @@ class _ErrorStateView extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 Wrap(
-                  spacing: 12,
+                  spacing: 10,
                   runSpacing: 8,
                   alignment: WrapAlignment.center,
                   children: [
@@ -495,12 +570,11 @@ class _ErrorStateView extends StatelessWidget {
                         isConfigIssue ? 'Configure API URL' : 'Retry',
                       ),
                     ),
-                    if (isConfigIssue)
-                      OutlinedButton.icon(
-                        onPressed: onRetry,
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('Retry'),
-                      ),
+                    OutlinedButton.icon(
+                      onPressed: onTryDemoMode,
+                      icon: const Icon(Icons.auto_awesome_rounded),
+                      label: const Text('Try Demo Data'),
+                    ),
                   ],
                 ),
               ],

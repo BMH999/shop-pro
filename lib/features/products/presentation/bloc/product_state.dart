@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../domain/entities/product_entity.dart';
 
@@ -29,6 +30,7 @@ class ProductFeedback extends Equatable {
 class ProductState extends Equatable {
   const ProductState({
     this.status = ProductListStatus.initial,
+    this.dataSourceMode = DataSourceMode.liveApi,
     this.products = const [],
     this.searchQuery = '',
     this.stockFilter,
@@ -41,6 +43,7 @@ class ProductState extends Equatable {
   });
 
   final ProductListStatus status;
+  final DataSourceMode dataSourceMode;
   final List<ProductEntity> products;
   final String searchQuery;
   final StockStatus? stockFilter;
@@ -121,6 +124,7 @@ class ProductState extends Equatable {
 
   ProductState copyWith({
     ProductListStatus? status,
+    DataSourceMode? dataSourceMode,
     List<ProductEntity>? products,
     String? searchQuery,
     StockStatus? stockFilter,
@@ -137,6 +141,7 @@ class ProductState extends Equatable {
   }) {
     return ProductState(
       status: status ?? this.status,
+      dataSourceMode: dataSourceMode ?? this.dataSourceMode,
       products: products ?? this.products,
       searchQuery: searchQuery ?? this.searchQuery,
       stockFilter:
@@ -154,6 +159,7 @@ class ProductState extends Equatable {
   @override
   List<Object?> get props => [
         status,
+        dataSourceMode,
         products,
         searchQuery,
         stockFilter,

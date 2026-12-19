@@ -15,7 +15,8 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     required ApiConfig apiConfig,
   }) : this._(repository, apiConfig);
 
-  ProductBloc._(this._repository, this._apiConfig) : super(const ProductState()) {
+  ProductBloc._(this._repository, this._apiConfig)
+      : super(ProductState(dataSourceMode: _apiConfig.mode)) {
     on<ProductsFetched>(_onProductsFetched);
     on<ProductsRefreshed>(_onProductsRefreshed);
     on<ProductCreated>(_onProductCreated);
@@ -29,6 +30,9 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     on<ProductsSortChanged>(_onSortChanged);
     on<ProductsFiltersCleared>(_onFiltersCleared);
     on<ApiEndpointUpdated>(_onApiEndpointUpdated);
+    on<DataSourceModeChanged>(_onDataSourceModeChanged);
+    on<DemoDataReset>(_onDemoDataReset);
+    on<ProductDuplicated>(_onProductDuplicated);
     on<ProductFeedbackCleared>(_onFeedbackCleared);
   }
 
@@ -422,7 +426,89 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     Emitter<ProductState> emit,
   ) async {
     await _apiConfig.setEndpointUrl(event.url);
+    emit(state.copyWith(dataSourceMode: DataSourceMode.liveApi));
     add(const ProductsFetched());
+  }
+
+  Future<void> _onDataSourceModeChanged(
+    DataSourceModeChanged event,
+    Emitter<ProductState> emit,
+  ) async {
+    await _apiConfig.setMode(event.mode);
+    emit(
+      state.copyWith(
+        dataSourceMode: event.mode,
+        feedback: ProductFeedback(
+          message: event.mode == DataSourceMode.demo
+              ? 'Switched to Interactive Demo Data'
+              : 'Switched to Live Beeceptor API',
+        ),
+      ),
+    );
+    add(const ProductsFetched());
+  }
+
+  Future<void> _onDemoDataReset(
+    DemoDataReset event,
+    Emitter<ProductState> emit,
+  ) async {
+    await _repository.resetDemoData();
+    emit(
+      state.copyWith(
+        feedback: const ProductFeedback(message: 'Demo inventory reset'),
+      ),
+    );
+    add(const ProductsFetched());
+  }
+
+  Future<void> _onProductDuplicated(
+    ProductDuplicated event,
+    Emitter<ProductState> emit,
+  ) async {
+    emit(state.copyWith(isSubmitting: true, clearFeedback: true));
+    try {
+      final src = event.source;
+      final duplicated = await _repository.createProduct(
+        CreateProductParams(
+          sku: '${src.sku}-COPY',
+          name: '${src.name} (Copy)',
+          category: src.category,
+          unitPrice: src.unitPrice,
+          costPrice: src.costPrice,
+          stockQuantity: src.stockQuantity,
+          lowStockThreshold: src.lowStockThreshold,
+          supplier: src.supplier,
+          description: src.description,
+        ),
+      );
+      emit(
+        state.copyWith(
+          status: ProductListStatus.loaded,
+          products: [duplicated, ...state.products],
+          isSubmitting: false,
+          feedback: ProductFeedback(
+            message: 'Duplicated as ${duplicated.sku}',
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedback: ProductFeedback(message: e.message, isError: true),
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          feedback: ProductFeedback(
+            message: 'Failed to duplicate product: $e',
+            isError: true,
+          ),
+        ),
+      );
+    }
   }
 
   void _onFeedbackCleared(

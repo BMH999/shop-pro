@@ -41,4 +41,6 @@ abstract interface class ProductRepository {
   });
 
   Future<void> deleteProduct(String id);
+
+  Future<void> resetDemoData();
 }

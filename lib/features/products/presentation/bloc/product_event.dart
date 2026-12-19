@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/config/api_config.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../domain/repositories/product_repository.dart';
 
@@ -125,7 +126,7 @@ final class ProductsFiltersCleared extends ProductEvent {
   const ProductsFiltersCleared();
 }
 
-/// Updates the Beeceptor CRUD API URL and re-fetches products.
+/// Updates the Beeceptor CRUD API URL and switches to Live API mode.
 final class ApiEndpointUpdated extends ProductEvent {
   const ApiEndpointUpdated(this.url);
 
@@ -133,6 +134,31 @@ final class ApiEndpointUpdated extends ProductEvent {
 
   @override
   List<Object?> get props => [url];
+}
+
+/// Switches between [DataSourceMode.liveApi] and [DataSourceMode.demo].
+final class DataSourceModeChanged extends ProductEvent {
+  const DataSourceModeChanged(this.mode);
+
+  final DataSourceMode mode;
+
+  @override
+  List<Object?> get props => [mode];
+}
+
+/// Restores the initial curated dummy dataset in Demo mode.
+final class DemoDataReset extends ProductEvent {
+  const DemoDataReset();
+}
+
+/// Duplicates an existing product with a `-COPY` SKU suffix via `POST`.
+final class ProductDuplicated extends ProductEvent {
+  const ProductDuplicated(this.source);
+
+  final ProductEntity source;
+
+  @override
+  List<Object?> get props => [source];
 }
 
 /// Clears one-shot SnackBar feedback after display.

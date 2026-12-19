@@ -55,6 +55,7 @@ void main() {
   setUp(() {
     mockRepository = MockProductRepository();
     mockApiConfig = MockApiConfig();
+    when(() => mockApiConfig.mode).thenReturn(DataSourceMode.liveApi);
   });
 
   ProductBloc buildBloc() => ProductBloc(
@@ -214,6 +215,45 @@ void main() {
         expect(bloc.state.filteredProducts, [product2]);
         expect(bloc.state.lowStockCount, 1);
         expect(bloc.state.totalInventoryValue, closeTo(783.0, 0.01));
+      },
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'duplicates a product with -COPY SKU suffix',
+      build: () {
+        when(() => mockRepository.createProduct(any())).thenAnswer(
+          (_) async => product1.copyWith(
+            id: '3',
+            sku: 'BEV-1001-COPY',
+            name: 'Arabica Espresso Beans (Copy)',
+          ),
+        );
+        return buildBloc();
+      },
+      seed: () =>
+          ProductState(status: ProductListStatus.loaded, products: [product1]),
+      act: (bloc) => bloc.add(ProductDuplicated(product1)),
+      verify: (bloc) {
+        expect(bloc.state.products, hasLength(2));
+        expect(bloc.state.products.first.sku, 'BEV-1001-COPY');
+      },
+    );
+
+    blocTest<ProductBloc, ProductState>(
+      'switches data source mode and reloads products',
+      build: () {
+        when(() => mockApiConfig.setMode(DataSourceMode.demo))
+            .thenAnswer((_) async {});
+        when(() => mockRepository.getProducts())
+            .thenAnswer((_) async => [product1, product2]);
+        return buildBloc();
+      },
+      act: (bloc) =>
+          bloc.add(const DataSourceModeChanged(DataSourceMode.demo)),
+      verify: (bloc) {
+        expect(bloc.state.dataSourceMode, DataSourceMode.demo);
+        expect(bloc.state.status, ProductListStatus.loaded);
+        expect(bloc.state.products, hasLength(2));
       },
     );
   });

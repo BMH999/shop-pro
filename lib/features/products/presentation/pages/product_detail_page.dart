@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,11 +10,41 @@ import '../bloc/product_state.dart';
 import '../widgets/product_badges.dart';
 import '../widgets/product_form_sheet.dart';
 
-/// Detailed inventory & pricing breakdown for a single [ProductEntity].
+/// Rich, clean product detail screen featuring stock health progress,
+/// financial margin breakdown, one-tap restock, duplicate, edit, and delete.
 class ProductDetailPage extends StatelessWidget {
   const ProductDetailPage({super.key, required this.productId});
 
   final String productId;
+
+  IconData _categoryIcon(ProductCategory category) {
+    return switch (category) {
+      ProductCategory.beverages => Icons.local_cafe_rounded,
+      ProductCategory.groceries => Icons.shopping_basket_rounded,
+      ProductCategory.electronics => Icons.qr_code_scanner_rounded,
+      ProductCategory.apparel => Icons.checkroom_rounded,
+      ProductCategory.supplies => Icons.receipt_long_rounded,
+      ProductCategory.other => Icons.inventory_2_rounded,
+    };
+  }
+
+  Future<void> _copyToClipboard(
+    BuildContext context,
+    String label,
+    String value,
+  ) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$label copied: $value'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
 
   Future<void> _handleEdit(BuildContext context, ProductEntity product) async {
     final result =
@@ -75,11 +106,30 @@ class ProductDetailPage extends StatelessWidget {
         final theme = Theme.of(context);
         final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
         final dateTimeFormat = DateFormat('MMM d, y • h:mm a');
+        final unitProfit = product.unitPrice - product.costPrice;
+
+        final optimalStock = (product.lowStockThreshold * 2).clamp(20, 500);
+        final stockRatio = (product.stockQuantity / optimalStock).clamp(0.0, 1.0);
+        final restockDelta = (optimalStock - product.stockQuantity).clamp(1, 500);
+
+        final healthColor = switch (product.stockStatus) {
+          StockStatus.inStock => const Color(0xFF15803D),
+          StockStatus.lowStock => const Color(0xFFB45309),
+          StockStatus.outOfStock => const Color(0xFFB91C1C),
+        };
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(product.sku),
+            title: const Text('Product Details'),
             actions: [
+              IconButton(
+                tooltip: 'Duplicate product',
+                icon: const Icon(Icons.copy_all_rounded),
+                onPressed: () {
+                  context.read<ProductBloc>().add(ProductDuplicated(product));
+                  Navigator.of(context).pop();
+                },
+              ),
               IconButton(
                 tooltip: 'Edit product',
                 icon: const Icon(Icons.edit_outlined),
@@ -95,210 +145,422 @@ class ProductDetailPage extends StatelessWidget {
               ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
-                  StockStatusBadge(status: product.stockStatus),
-                  ProductCategoryBadge(category: product.category),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                product.name,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MetricCard(
-                      label: 'Selling Price',
-                      value: currency.format(product.unitPrice),
-                      valueColor: theme.colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _MetricCard(
-                      label: 'Unit Cost',
-                      value: currency.format(product.costPrice),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MetricCard(
-                      label: 'Gross Margin',
-                      value: '${product.profitMarginPercent.toStringAsFixed(1)}%',
-                      valueColor: const Color(0xFF15803D),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _MetricCard(
-                      label: 'Stock Value',
-                      value: currency.format(product.inventoryRetailValue),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Quick Stock Adjustment (PATCH)',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.onSurfaceVariant,
+                  // Hero Identity Banner
+                  Hero(
+                    tag: 'product_hero_${product.id}',
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              theme.colorScheme.primary,
+                              theme.colorScheme.primary.withValues(alpha: 0.84),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Icon(
+                                    _categoryIcon(product.category),
+                                    color: Colors.white,
+                                    size: 26,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      InkWell(
+                                        onTap: () => _copyToClipboard(
+                                          context,
+                                          'SKU',
+                                          product.sku,
+                                        ),
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              product.sku,
+                                              style: theme.textTheme.labelMedium
+                                                  ?.copyWith(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.9),
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 0.6,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Icon(
+                                              Icons.copy_rounded,
+                                              size: 13,
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.75),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        product.category.label,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.78),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                StockStatusBadge(status: product.stockStatus),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              product.name,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            if (product.supplier.trim().isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.local_shipping_outlined,
+                                    size: 15,
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    product.supplier,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.85),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Financial Insights 2x2 Grid
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _MetricCard(
+                          label: 'Selling Price',
+                          value: currency.format(product.unitPrice),
+                          subtitle: 'Retail unit price',
+                          valueColor: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _MetricCard(
+                          label: 'Unit Cost',
+                          value: currency.format(product.costPrice),
+                          subtitle: 'Supplier cost',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _MetricCard(
+                          label: 'Gross Margin',
+                          value:
+                              '${product.profitMarginPercent.toStringAsFixed(1)}%',
+                          subtitle: '${currency.format(unitProfit)} / unit',
+                          valueColor: unitProfit >= 0
+                              ? const Color(0xFF15803D)
+                              : theme.colorScheme.error,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _MetricCard(
+                          label: 'Stock Value',
+                          value: currency.format(product.inventoryRetailValue),
+                          subtitle:
+                              'Cost: ${currency.format(product.inventoryCostValue)}',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Stock Level & Quick Adjustment Card
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          OutlinedButton(
-                            onPressed: product.stockQuantity > 0
-                                ? () => context.read<ProductBloc>().add(
-                                      ProductStockAdjusted(
-                                        productId: product.id,
-                                        delta: -5,
-                                      ),
-                                    )
-                                : null,
-                            child: const Text('-5'),
-                          ),
-                          OutlinedButton(
-                            onPressed: product.stockQuantity > 0
-                                ? () => context.read<ProductBloc>().add(
-                                      ProductStockAdjusted(
-                                        productId: product.id,
-                                        delta: -1,
-                                      ),
-                                    )
-                                : null,
-                            child: const Text('-1'),
-                          ),
-                          Column(
+                          Row(
                             children: [
                               Text(
-                                '${product.stockQuantity}',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
+                                'Stock Health & Controls',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
+                              const Spacer(),
                               Text(
-                                'in stock',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                '${product.stockQuantity} / $optimalStock target',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: healthColor,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
                           ),
-                          FilledButton.tonal(
-                            onPressed: () => context.read<ProductBloc>().add(
-                                  ProductStockAdjusted(
-                                    productId: product.id,
-                                    delta: 1,
-                                  ),
-                                ),
-                            child: const Text('+1'),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: stockRatio,
+                              minHeight: 8,
+                              color: healthColor,
+                              backgroundColor:
+                                  healthColor.withValues(alpha: 0.14),
+                            ),
                           ),
-                          FilledButton.tonal(
-                            onPressed: () => context.read<ProductBloc>().add(
-                                  ProductStockAdjusted(
-                                    productId: product.id,
-                                    delta: 5,
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _StockStepButton(
+                                label: '-5',
+                                onPressed: product.stockQuantity > 0
+                                    ? () => context.read<ProductBloc>().add(
+                                          ProductStockAdjusted(
+                                            productId: product.id,
+                                            delta: -5,
+                                          ),
+                                        )
+                                    : null,
+                              ),
+                              _StockStepButton(
+                                label: '-1',
+                                onPressed: product.stockQuantity > 0
+                                    ? () => context.read<ProductBloc>().add(
+                                          ProductStockAdjusted(
+                                            productId: product.id,
+                                            delta: -1,
+                                          ),
+                                        )
+                                    : null,
+                              ),
+                              Column(
+                                children: [
+                                  Text(
+                                    '${product.stockQuantity}',
+                                    style:
+                                        theme.textTheme.headlineSmall?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
-                                ),
-                            child: const Text('+5'),
+                                  Text(
+                                    'units',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              _StockStepButton(
+                                label: '+1',
+                                filled: true,
+                                onPressed: () => context
+                                    .read<ProductBloc>()
+                                    .add(
+                                      ProductStockAdjusted(
+                                        productId: product.id,
+                                        delta: 1,
+                                      ),
+                                    ),
+                              ),
+                              _StockStepButton(
+                                label: '+5',
+                                filled: true,
+                                onPressed: () => context
+                                    .read<ProductBloc>()
+                                    .add(
+                                      ProductStockAdjusted(
+                                        productId: product.id,
+                                        delta: 5,
+                                      ),
+                                    ),
+                              ),
+                            ],
                           ),
+                          if (product.stockStatus != StockStatus.inStock) ...[
+                            const SizedBox(height: 14),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.tonalIcon(
+                                onPressed: () =>
+                                    context.read<ProductBloc>().add(
+                                          ProductStockAdjusted(
+                                            productId: product.id,
+                                            delta: restockDelta,
+                                          ),
+                                        ),
+                                icon: const Icon(Icons.bolt_rounded, size: 18),
+                                label: Text(
+                                  'Quick Restock to Optimal (+$restockDelta units)',
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-              if (product.description.trim().isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
+
+                  if (product.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Product Notes',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              product.description,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                height: 1.5,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 16),
+                  // Audit & Metadata Card
+                  Card(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Notes / Description',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.onSurfaceVariant,
+                        _DetailRow(
+                          icon: Icons.tag_rounded,
+                          label: 'Resource ID',
+                          value: product.id,
+                          onTap: () => _copyToClipboard(
+                            context,
+                            'Resource ID',
+                            product.id,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(product.description,
-                            style: theme.textTheme.bodyLarge),
+                        const Divider(height: 1),
+                        _DetailRow(
+                          icon: Icons.notifications_active_outlined,
+                          label: 'Low-Stock Alert',
+                          value: '≤ ${product.lowStockThreshold} units',
+                        ),
+                        if (product.createdAt != null) ...[
+                          const Divider(height: 1),
+                          _DetailRow(
+                            icon: Icons.calendar_today_rounded,
+                            label: 'Created',
+                            value: dateTimeFormat
+                                .format(product.createdAt!.toLocal()),
+                          ),
+                        ],
+                        if (product.updatedAt != null) ...[
+                          const Divider(height: 1),
+                          _DetailRow(
+                            icon: Icons.update_rounded,
+                            label: 'Last Updated',
+                            value: dateTimeFormat
+                                .format(product.updatedAt!.toLocal()),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Card(
-                child: Column(
-                  children: [
-                    _DetailRow(
-                      icon: Icons.qr_code_rounded,
-                      label: 'SKU',
-                      value: product.sku,
-                    ),
-                    const Divider(height: 1),
-                    _DetailRow(
-                      icon: Icons.tag_rounded,
-                      label: 'Resource ID',
-                      value: product.id,
-                    ),
-                    const Divider(height: 1),
-                    _DetailRow(
-                      icon: Icons.local_shipping_outlined,
-                      label: 'Supplier',
-                      value: product.supplier.trim().isEmpty
-                          ? 'Not specified'
-                          : product.supplier,
-                    ),
-                    const Divider(height: 1),
-                    _DetailRow(
-                      icon: Icons.notifications_active_outlined,
-                      label: 'Low-Stock Alert Threshold',
-                      value: '${product.lowStockThreshold} units',
-                    ),
-                    if (product.updatedAt != null) ...[
-                      const Divider(height: 1),
-                      _DetailRow(
-                        icon: Icons.update_rounded,
-                        label: 'Last Updated',
-                        value:
-                            dateTimeFormat.format(product.updatedAt!.toLocal()),
-                      ),
-                    ],
-                  ],
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
+    );
+  }
+}
+
+class _StockStepButton extends StatelessWidget {
+  const _StockStepButton({
+    required this.label,
+    required this.onPressed,
+    this.filled = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(52, 40)),
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+    if (filled) {
+      return FilledButton.tonal(
+        style: style,
+        onPressed: onPressed,
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      );
+    }
+    return OutlinedButton(
+      style: style,
+      onPressed: onPressed,
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -307,11 +569,13 @@ class _MetricCard extends StatelessWidget {
   const _MetricCard({
     required this.label,
     required this.value,
+    required this.subtitle,
     this.valueColor,
   });
 
   final String label;
   final String value;
+  final String subtitle;
   final Color? valueColor;
 
   @override
@@ -338,6 +602,15 @@ class _MetricCard extends StatelessWidget {
                 color: valueColor,
               ),
             ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
@@ -350,39 +623,52 @@ class _DetailRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 12),
-          Text(
-            label,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const Spacer(),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              overflow: TextOverflow.ellipsis,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Text(
+              label,
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-        ],
+            const Spacer(),
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 6),
+              Icon(
+                Icons.copy_rounded,
+                size: 14,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
