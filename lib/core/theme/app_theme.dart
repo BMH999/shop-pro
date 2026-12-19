@@ -1,40 +1,45 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Clean, modern SaaS / Enterprise POS color system:
-/// - Light canvas: Cool Slate (`#F8FAFC`) + Pure White (`#FFFFFF`) cards
-/// - Primary brand: Royal Blue (`#2563EB`) + Deep Slate (`#0F172A`)
-/// - Semantic statuses: Emerald (`#059669`), Amber (`#D97706`), Rose (`#DC2626`)
+/// Official brand color palette extracted from Ophir IT Solutions
+/// (`https://ophir-itsolutions.com/`):
+/// - Signature Green: `#5BB450` (primary brand), `#146C43` (deep green), `#11300B` (forest dark)
+/// - Mint Surfaces: `#F4FFF1` (canvas), `#EBF7ED` / `#E8F5EE` / `#E2F5DC` (soft tints)
+/// - Ophir Gold: `#F5B81A` (highlights & warnings)
+/// - Alert Crimson: `#DC3545` (destructive & out-of-stock alerts)
 abstract final class AppColors {
-  // Brand & Neutrals
-  static const Color primary = Color(0xFF2563EB);
-  static const Color primaryDark = Color(0xFF1D4ED8);
-  static const Color slate900 = Color(0xFF0F172A);
-  static const Color slate800 = Color(0xFF1E293B);
-  static const Color slate500 = Color(0xFF64748B);
-  static const Color slate200 = Color(0xFFE2E8F0);
-  static const Color slate100 = Color(0xFFF1F5F9);
-  static const Color slate50 = Color(0xFFF8FAFC);
+  // Ophir Brand Greens
+  static const Color ophirGreen = Color(0xFF5BB450);
+  static const Color ophirDeepGreen = Color(0xFF146C43);
+  static const Color ophirForest = Color(0xFF11300B);
 
-  // Dark Mode Surfaces
-  static const Color darkBg = Color(0xFF0B1120);
-  static const Color darkSurface = Color(0xFF151E2E);
-  static const Color darkBorder = Color(0xFF253248);
+  // Ophir Mint & Neutral Surfaces
+  static const Color mintCanvas = Color(0xFFF4FFF1);
+  static const Color mintSoft = Color(0xFFEBF7ED);
+  static const Color mintTint = Color(0xFFE8F5EE);
+  static const Color mintBorder = Color(0xFFCDE7C7);
+  static const Color inkMuted = Color(0xFF4A6347);
 
-  // Semantic Statuses
-  static const Color success = Color(0xFF059669);
-  static const Color successSoft = Color(0xFFECFDF5);
-  static const Color warning = Color(0xFFD97706);
-  static const Color warningSoft = Color(0xFFFFFBEB);
-  static const Color danger = Color(0xFFDC2626);
-  static const Color dangerSoft = Color(0xFFFEF2F2);
+  // Dark Mode Forest Surfaces
+  static const Color darkBg = Color(0xFF0B1A09);
+  static const Color darkSurface = Color(0xFF132910);
+  static const Color darkBorder = Color(0xFF23451E);
+
+  // Accents & Semantic Statuses
+  static const Color ophirGold = Color(0xFFF5B81A);
+  static const Color warningText = Color(0xFF9A6B00);
+  static const Color warningSoft = Color(0xFFFFF8E1);
+  static const Color danger = Color(0xFFDC3545);
+  static const Color dangerSoft = Color(0xFFFDECEC);
 }
 
-/// Material 3 light & dark themes crafted for a crisp, executive POS experience.
+/// Material 3 light & dark themes styled directly after Ophir IT Solutions.
 class AppTheme {
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      primary: AppColors.primary,
+      seedColor: AppColors.ophirGreen,
+      primary: AppColors.ophirDeepGreen,
+      secondary: AppColors.ophirGreen,
+      tertiary: AppColors.ophirGold,
       error: AppColors.danger,
       brightness: Brightness.light,
     );
@@ -42,17 +47,17 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.slate50,
-      dividerColor: AppColors.slate200,
+      scaffoldBackgroundColor: AppColors.mintCanvas,
+      dividerColor: AppColors.mintBorder,
       appBarTheme: const AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 1,
-        backgroundColor: AppColors.slate50,
-        foregroundColor: AppColors.slate900,
+        backgroundColor: AppColors.mintCanvas,
+        foregroundColor: AppColors.ophirForest,
         surfaceTintColor: Colors.white,
         titleTextStyle: TextStyle(
-          color: AppColors.slate900,
+          color: AppColors.ophirForest,
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
@@ -64,7 +69,7 @@ class AppTheme {
         surfaceTintColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.slate200),
+          side: const BorderSide(color: AppColors.mintBorder),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -77,41 +82,42 @@ class AppTheme {
         surfaceTintColor: Colors.white,
       ),
       snackBarTheme: const SnackBarThemeData(
-        backgroundColor: AppColors.slate900,
+        backgroundColor: AppColors.ophirForest,
         contentTextStyle: TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w600,
         ),
-        actionTextColor: Color(0xFF93C5FD),
+        actionTextColor: AppColors.ophirGold,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        hintStyle: const TextStyle(color: AppColors.slate500),
+        hintStyle: const TextStyle(color: AppColors.inkMuted),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.slate200),
+          borderSide: const BorderSide(color: AppColors.mintBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.slate200),
+          borderSide: const BorderSide(color: AppColors.mintBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+          borderSide:
+              const BorderSide(color: AppColors.ophirGreen, width: 1.8),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: Colors.white,
-        selectedColor: AppColors.primary.withValues(alpha: 0.12),
-        side: const BorderSide(color: AppColors.slate200),
+        selectedColor: AppColors.ophirGreen.withValues(alpha: 0.18),
+        side: const BorderSide(color: AppColors.mintBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.ophirDeepGreen,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -120,15 +126,15 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.slate900,
-          side: const BorderSide(color: AppColors.slate200),
+          foregroundColor: AppColors.ophirForest,
+          side: const BorderSide(color: AppColors.mintBorder),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.ophirGreen,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
@@ -137,9 +143,10 @@ class AppTheme {
 
   static ThemeData get dark {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      primary: const Color(0xFF3B82F6),
-      error: const Color(0xFFF87171),
+      seedColor: AppColors.ophirGreen,
+      primary: AppColors.ophirGreen,
+      secondary: AppColors.ophirGold,
+      error: const Color(0xFFFF6B7A),
       brightness: Brightness.dark,
     );
 
@@ -153,10 +160,10 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 1,
         backgroundColor: AppColors.darkBg,
-        foregroundColor: AppColors.slate50,
+        foregroundColor: AppColors.mintCanvas,
         surfaceTintColor: AppColors.darkSurface,
         titleTextStyle: TextStyle(
-          color: AppColors.slate50,
+          color: AppColors.mintCanvas,
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
@@ -195,7 +202,8 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.primary, width: 1.6),
+          borderSide:
+              const BorderSide(color: AppColors.ophirGreen, width: 1.6),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -204,8 +212,8 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: colorScheme.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.ophirGreen,
+        foregroundColor: AppColors.ophirForest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );

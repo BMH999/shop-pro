@@ -670,11 +670,15 @@ class _DataModePill extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final bgColor = isDemo
-        ? (isDark ? AppColors.warning.withValues(alpha: 0.2) : AppColors.warningSoft)
-        : (isDark ? AppColors.success.withValues(alpha: 0.2) : AppColors.successSoft);
+        ? (isDark
+            ? AppColors.ophirGold.withValues(alpha: 0.2)
+            : AppColors.warningSoft)
+        : (isDark
+            ? AppColors.ophirGreen.withValues(alpha: 0.22)
+            : AppColors.mintTint);
     final fgColor = isDemo
-        ? (isDark ? const Color(0xFFFCD34D) : AppColors.warning)
-        : (isDark ? const Color(0xFF6EE7B7) : AppColors.success);
+        ? (isDark ? AppColors.ophirGold : AppColors.warningText)
+        : (isDark ? const Color(0xFF9BE78F) : AppColors.ophirDeepGreen);
     final borderColor = fgColor.withValues(alpha: 0.35);
 
     return Tooltip(

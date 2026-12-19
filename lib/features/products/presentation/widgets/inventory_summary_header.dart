@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 
-/// Executive inventory KPI header with Deep Slate valuation banner
-/// and semantic clickable stock filters.
+/// Executive inventory KPI header styled with Ophir IT Solutions' Forest Green
+/// (`#11300B` -> `#146C43`), Leaf Green (`#5BB450`), Gold (`#F5B81A`), and Crimson (`#DC3545`).
 class InventorySummaryHeader extends StatelessWidget {
   const InventorySummaryHeader({
     super.key,
@@ -40,7 +40,7 @@ class InventorySummaryHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [AppColors.slate900, Color(0xFF1E3A8A)],
+              colors: [AppColors.ophirForest, AppColors.ophirDeepGreen],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -51,12 +51,12 @@ class InventorySummaryHeader extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
+                  color: AppColors.ophirGreen.withValues(alpha: 0.28),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
                   Icons.inventory_2_rounded,
-                  color: Colors.white,
+                  color: AppColors.ophirGold,
                   size: 24,
                 ),
               ),
@@ -68,7 +68,7 @@ class InventorySummaryHeader extends StatelessWidget {
                     Text(
                       'Total Inventory Valuation',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: Colors.white.withValues(alpha: 0.82),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -90,14 +90,14 @@ class InventorySummaryHeader extends StatelessWidget {
                   Text(
                     '$totalUnitsOnHand',
                     style: theme.textTheme.titleMedium?.copyWith(
-                      color: Colors.white,
+                      color: AppColors.ophirGold,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
                     'Units on hand',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.78),
+                      color: Colors.white.withValues(alpha: 0.8),
                     ),
                   ),
                 ],
@@ -112,7 +112,7 @@ class InventorySummaryHeader extends StatelessWidget {
               child: _KpiTile(
                 label: 'All SKUs',
                 count: totalSkus,
-                accentColor: AppColors.primary,
+                accentColor: AppColors.ophirDeepGreen,
                 isSelected: selectedFilter == null,
                 onTap: () => onFilterSelected(null),
               ),
@@ -122,7 +122,7 @@ class InventorySummaryHeader extends StatelessWidget {
               child: _KpiTile(
                 label: 'In Stock',
                 count: inStockCount,
-                accentColor: AppColors.success,
+                accentColor: AppColors.ophirGreen,
                 isSelected: selectedFilter == StockStatus.inStock,
                 onTap: () => onFilterSelected(
                   selectedFilter == StockStatus.inStock
@@ -136,7 +136,7 @@ class InventorySummaryHeader extends StatelessWidget {
               child: _KpiTile(
                 label: 'Low Stock',
                 count: lowStockCount,
-                accentColor: AppColors.warning,
+                accentColor: AppColors.warningText,
                 isSelected: selectedFilter == StockStatus.lowStock,
                 onTap: () => onFilterSelected(
                   selectedFilter == StockStatus.lowStock
@@ -194,13 +194,13 @@ class _KpiTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? accentColor.withValues(alpha: isDark ? 0.22 : 0.10)
+              ? accentColor.withValues(alpha: isDark ? 0.24 : 0.12)
               : (isDark ? AppColors.darkSurface : Colors.white),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isSelected
                 ? accentColor
-                : (isDark ? AppColors.darkBorder : AppColors.slate200),
+                : (isDark ? AppColors.darkBorder : AppColors.mintBorder),
             width: isSelected ? 1.5 : 1.0,
           ),
         ),

@@ -7,7 +7,8 @@ import '../../../products/presentation/bloc/product_bloc.dart';
 import '../../../products/presentation/bloc/product_event.dart';
 import '../../../products/presentation/pages/product_list_page.dart';
 
-/// Branded animated splash screen in Deep Slate & Royal Blue.
+/// Branded animated splash screen styled in Ophir IT Solutions' Forest Green
+/// (`#11300B` -> `#146C43`) & Ophir Gold (`#F5B81A`).
 class SplashPage extends StatefulWidget {
   const SplashPage({
     super.key,
@@ -77,7 +78,7 @@ class _SplashPageState extends State<SplashPage>
         width: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [AppColors.slate900, Color(0xFF1E3A8A)],
+            colors: [AppColors.ophirForest, AppColors.ophirDeepGreen],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -98,7 +99,7 @@ class _SplashPageState extends State<SplashPage>
                       borderRadius: BorderRadius.circular(28),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.3),
+                          color: Colors.black.withValues(alpha: 0.28),
                           blurRadius: 24,
                           offset: const Offset(0, 12),
                         ),
@@ -109,7 +110,7 @@ class _SplashPageState extends State<SplashPage>
                       'assets/icon/app_icon.png',
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => Container(
-                        color: AppColors.primary,
+                        color: AppColors.ophirGreen,
                         child: const Icon(
                           Icons.inventory_2_rounded,
                           size: 56,
@@ -132,7 +133,7 @@ class _SplashPageState extends State<SplashPage>
                 Text(
                   'Smart SME POS & Stock Control',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.78),
+                    color: Colors.white.withValues(alpha: 0.8),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -142,14 +143,14 @@ class _SplashPageState extends State<SplashPage>
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: Color(0xFF93C5FD),
+                    color: AppColors.ophirGold,
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   'Powered by BLoC & Beeceptor REST API',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.58),
+                    color: Colors.white.withValues(alpha: 0.6),
                     letterSpacing: 0.3,
                   ),
                 ),

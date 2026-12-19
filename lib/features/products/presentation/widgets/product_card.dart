@@ -153,7 +153,7 @@ class ProductCard extends StatelessWidget {
                               Text(
                                 '${product.profitMarginPercent.toStringAsFixed(0)}% margin',
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: AppColors.success,
+                                  color: AppColors.ophirDeepGreen,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -200,10 +200,10 @@ class _QuickStockStepper extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkBg : AppColors.slate100,
+        color: isDark ? AppColors.darkBg : AppColors.mintSoft,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.slate200,
+          color: isDark ? AppColors.darkBorder : AppColors.mintBorder,
         ),
       ),
       child: Row(
