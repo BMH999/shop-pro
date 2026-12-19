@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
@@ -112,9 +113,17 @@ class ProductDetailPage extends StatelessWidget {
         final stockRatio = (product.stockQuantity / optimalStock).clamp(0.0, 1.0);
         final restockDelta = (optimalStock - product.stockQuantity).clamp(1, 500);
 
-        final bannerFill = theme.colorScheme.primary;
-        final bannerInk = theme.colorScheme.onPrimary;
-        final healthColor = theme.colorScheme.primary;
+        final isDark = theme.brightness == Brightness.dark;
+        final isStockAlert = product.stockStatus != StockStatus.inStock;
+        final bannerFill = isStockAlert
+            ? AppColors.deepRed
+            : (isDark ? AppColors.darkSurface : AppColors.frost);
+        final bannerInk = isStockAlert
+            ? AppColors.warmCream
+            : (isDark ? AppColors.warmCream : AppColors.ink);
+        final healthColor = isStockAlert
+            ? AppColors.deepRed
+            : (isDark ? AppColors.frost : AppColors.ink);
 
         return Scaffold(
           appBar: AppBar(
@@ -227,7 +236,7 @@ class ProductDetailPage extends StatelessWidget {
                                 ),
                                 StockStatusBadge(
                                   status: product.stockStatus,
-                                  onDarkSurface: true,
+                                  onDarkSurface: isStockAlert,
                                 ),
                               ],
                             ),

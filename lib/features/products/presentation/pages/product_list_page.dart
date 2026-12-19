@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cubit.dart';
 import '../../domain/entities/product_entity.dart';
 import '../bloc/product_bloc.dart';
@@ -666,13 +667,17 @@ class _DataModePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDemo = mode == DataSourceMode.demo;
-    final colorScheme = Theme.of(context).colorScheme;
-    final canvas = colorScheme.surface;
-    final fill = colorScheme.primary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final bgColor = isDemo ? canvas : fill;
-    final fgColor = isDemo ? fill : canvas;
-    final borderColor = fill;
+    final bgColor = isDemo
+        ? (isDark ? AppColors.darkSurface : AppColors.frost)
+        : AppColors.deepRed;
+    final fgColor = isDemo
+        ? (isDark ? AppColors.frost : AppColors.ink)
+        : AppColors.warmCream;
+    final borderColor = isDemo
+        ? (isDark ? AppColors.frost : AppColors.ink).withValues(alpha: 0.22)
+        : AppColors.deepRed;
 
     return Tooltip(
       message: 'Tap to switch between Demo Data & Live Beeceptor API',

@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 import 'product_badges.dart';
 
@@ -93,9 +94,16 @@ class ProductCard extends StatelessWidget {
                         value: 'delete',
                         child: Row(
                           children: [
-                            Icon(Icons.delete_outline, size: 18),
+                            Icon(
+                              Icons.delete_outline,
+                              size: 18,
+                              color: AppColors.deepRed,
+                            ),
                             SizedBox(width: 8),
-                            Text('Delete'),
+                            Text(
+                              'Delete',
+                              style: TextStyle(color: AppColors.deepRed),
+                            ),
                           ],
                         ),
                       ),
@@ -189,12 +197,14 @@ class _QuickStockStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        color: isDark ? AppColors.darkCanvas : AppColors.warmCream,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+          color: (isDark ? AppColors.frost : AppColors.ink)
+              .withValues(alpha: 0.14),
         ),
       ),
       child: Row(

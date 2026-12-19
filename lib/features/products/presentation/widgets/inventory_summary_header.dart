@@ -1,10 +1,12 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 
-/// Executive inventory KPI strip styled strictly in Deep Red (`#D62828`)
-/// and Warm Cream (`#FFF3E0`).
+/// Executive inventory KPI strip:
+/// - Frost (`#E4F0F6`) neutral surfaces for valuation & normal counts
+/// - Deep Red (`#D62828`) for Low Stock warnings & Out of Stock alerts
 class InventorySummaryHeader extends StatelessWidget {
   const InventorySummaryHeader({
     super.key,
@@ -30,8 +32,9 @@ class InventorySummaryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bannerFill = theme.colorScheme.primary;
-    final bannerInk = theme.colorScheme.onPrimary;
+    final isDark = theme.brightness == Brightness.dark;
+    final bannerFill = isDark ? AppColors.darkSurface : AppColors.frost;
+    final bannerInk = isDark ? AppColors.warmCream : AppColors.ink;
     final currency = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
 
     return Column(
@@ -42,18 +45,22 @@ class InventorySummaryHeader extends StatelessWidget {
           decoration: BoxDecoration(
             color: bannerFill,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: (isDark ? AppColors.frost : AppColors.ink)
+                  .withValues(alpha: 0.12),
+            ),
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: bannerInk.withValues(alpha: 0.14),
+                  color: AppColors.deepRed,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
+                child: const Icon(
                   Icons.inventory_2_rounded,
-                  color: bannerInk,
+                  color: AppColors.warmCream,
                   size: 24,
                 ),
               ),
@@ -65,7 +72,7 @@ class InventorySummaryHeader extends StatelessWidget {
                     Text(
                       'Total Inventory Valuation',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: bannerInk.withValues(alpha: 0.85),
+                        color: bannerInk.withValues(alpha: 0.75),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -94,7 +101,7 @@ class InventorySummaryHeader extends StatelessWidget {
                   Text(
                     'Units on hand',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: bannerInk.withValues(alpha: 0.82),
+                      color: bannerInk.withValues(alpha: 0.72),
                     ),
                   ),
                 ],
@@ -109,6 +116,7 @@ class InventorySummaryHeader extends StatelessWidget {
               child: _KpiTile(
                 label: 'All SKUs',
                 count: totalSkus,
+                isAlert: false,
                 isSelected: selectedFilter == null,
                 onTap: () => onFilterSelected(null),
               ),
@@ -118,6 +126,7 @@ class InventorySummaryHeader extends StatelessWidget {
               child: _KpiTile(
                 label: 'In Stock',
                 count: inStockCount,
+                isAlert: false,
                 isSelected: selectedFilter == StockStatus.inStock,
                 onTap: () => onFilterSelected(
                   selectedFilter == StockStatus.inStock
@@ -131,6 +140,7 @@ class InventorySummaryHeader extends StatelessWidget {
               child: _KpiTile(
                 label: 'Low Stock',
                 count: lowStockCount,
+                isAlert: true,
                 isSelected: selectedFilter == StockStatus.lowStock,
                 onTap: () => onFilterSelected(
                   selectedFilter == StockStatus.lowStock
@@ -144,6 +154,7 @@ class InventorySummaryHeader extends StatelessWidget {
               child: _KpiTile(
                 label: 'Out',
                 count: outOfStockCount,
+                isAlert: true,
                 isSelected: selectedFilter == StockStatus.outOfStock,
                 onTap: () => onFilterSelected(
                   selectedFilter == StockStatus.outOfStock
@@ -163,22 +174,39 @@ class _KpiTile extends StatelessWidget {
   const _KpiTile({
     required this.label,
     required this.count,
+    required this.isAlert,
     required this.isSelected,
     required this.onTap,
   });
 
   final String label;
   final int count;
+  final bool isAlert;
   final bool isSelected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final canvas = theme.colorScheme.surface;
-    final fillColor = theme.colorScheme.primary;
-    final fill = isSelected ? fillColor : canvas;
-    final ink = isSelected ? canvas : fillColor;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final fill = isSelected
+        ? AppColors.deepRed
+        : (isDark ? AppColors.darkSurface : AppColors.frost);
+    final countColor = isSelected
+        ? AppColors.warmCream
+        : (isAlert && count > 0
+            ? AppColors.deepRed
+            : (isDark ? AppColors.warmCream : AppColors.ink));
+    final labelColor = isSelected
+        ? AppColors.warmCream.withValues(alpha: 0.9)
+        : (isDark ? AppColors.frost.withValues(alpha: 0.8) : AppColors.inkMuted);
+    final borderColor = isSelected
+        ? AppColors.deepRed
+        : (isAlert && count > 0
+            ? AppColors.deepRed.withValues(alpha: 0.45)
+            : (isDark ? AppColors.frost : AppColors.ink)
+                .withValues(alpha: 0.12));
 
     return InkWell(
       onTap: onTap,
@@ -190,8 +218,8 @@ class _KpiTile extends StatelessWidget {
           color: fill,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: fillColor.withValues(alpha: isSelected ? 1.0 : 0.32),
-            width: isSelected ? 1.6 : 1.1,
+            color: borderColor,
+            width: isSelected ? 1.5 : 1.0,
           ),
         ),
         child: Column(
@@ -200,7 +228,7 @@ class _KpiTile extends StatelessWidget {
               '$count',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: ink,
+                color: countColor,
               ),
             ),
             const SizedBox(height: 2),
@@ -209,7 +237,7 @@ class _KpiTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: ink.withValues(alpha: 0.85),
+                color: labelColor,
                 fontWeight: FontWeight.w700,
               ),
             ),
