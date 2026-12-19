@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 
-/// Semantic stock status badge styled with Ophir IT Solutions' Green, Gold & Crimson.
+/// Clean White & Red stock status badge.
 class StockStatusBadge extends StatelessWidget {
   const StockStatusBadge({
     super.key,
@@ -18,30 +18,33 @@ class StockStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final (bg, fg, icon) = switch (status) {
+    final (bg, fg, border, icon) = switch (status) {
       StockStatus.inStock => (
-          onDarkSurface || isDark
-              ? AppColors.ophirGreen.withValues(alpha: 0.24)
-              : AppColors.mintTint,
-          onDarkSurface || isDark
-              ? const Color(0xFF9BE78F)
-              : AppColors.ophirDeepGreen,
+          onDarkSurface
+              ? AppColors.white.withValues(alpha: 0.18)
+              : (isDark ? AppColors.darkBorder : AppColors.offWhite),
+          onDarkSurface
+              ? AppColors.white
+              : (isDark ? AppColors.white : AppColors.ink),
+          onDarkSurface
+              ? AppColors.white.withValues(alpha: 0.35)
+              : (isDark ? AppColors.darkBorder : AppColors.border),
           Icons.check_circle_rounded,
         ),
       StockStatus.lowStock => (
-          onDarkSurface || isDark
-              ? AppColors.ophirGold.withValues(alpha: 0.22)
-              : AppColors.warningSoft,
-          onDarkSurface || isDark
-              ? AppColors.ophirGold
-              : AppColors.warningText,
+          onDarkSurface
+              ? AppColors.white
+              : (isDark
+                  ? AppColors.red.withValues(alpha: 0.22)
+                  : AppColors.redTint),
+          AppColors.red,
+          AppColors.red.withValues(alpha: 0.35),
           Icons.warning_amber_rounded,
         ),
       StockStatus.outOfStock => (
-          onDarkSurface || isDark
-              ? AppColors.danger.withValues(alpha: 0.24)
-              : AppColors.dangerSoft,
-          onDarkSurface || isDark ? const Color(0xFFFF8A96) : AppColors.danger,
+          onDarkSurface ? AppColors.white : AppColors.red,
+          onDarkSurface ? AppColors.red : AppColors.white,
+          onDarkSurface ? AppColors.white : AppColors.red,
           Icons.error_outline_rounded,
         ),
     };
@@ -51,6 +54,7 @@ class StockStatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -71,7 +75,7 @@ class StockStatusBadge extends StatelessWidget {
   }
 }
 
-/// Compact pill for product category in Ophir's soft mint tone.
+/// Compact pill for product category in crisp White/Red tint.
 class ProductCategoryBadge extends StatelessWidget {
   const ProductCategoryBadge({
     super.key,
@@ -86,13 +90,13 @@ class ProductCategoryBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkBorder : AppColors.mintSoft,
+        color: isDark ? AppColors.darkBorder : AppColors.redTint,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         category.label,
         style: TextStyle(
-          color: isDark ? AppColors.mintCanvas : AppColors.ophirForest,
+          color: isDark ? AppColors.white : AppColors.red,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),

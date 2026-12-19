@@ -670,16 +670,14 @@ class _DataModePill extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final bgColor = isDemo
-        ? (isDark
-            ? AppColors.ophirGold.withValues(alpha: 0.2)
-            : AppColors.warningSoft)
-        : (isDark
-            ? AppColors.ophirGreen.withValues(alpha: 0.22)
-            : AppColors.mintTint);
+        ? (isDark ? AppColors.darkSurface : AppColors.white)
+        : AppColors.red;
     final fgColor = isDemo
-        ? (isDark ? AppColors.ophirGold : AppColors.warningText)
-        : (isDark ? const Color(0xFF9BE78F) : AppColors.ophirDeepGreen);
-    final borderColor = fgColor.withValues(alpha: 0.35);
+        ? (isDark ? AppColors.white : AppColors.red)
+        : AppColors.white;
+    final borderColor = isDemo
+        ? AppColors.red.withValues(alpha: 0.45)
+        : AppColors.red;
 
     return Tooltip(
       message: 'Tap to switch between Demo Data & Live Beeceptor API',

@@ -1,63 +1,57 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Official brand color palette extracted from Ophir IT Solutions
-/// (`https://ophir-itsolutions.com/`):
-/// - Signature Green: `#5BB450` (primary brand), `#146C43` (deep green), `#11300B` (forest dark)
-/// - Mint Surfaces: `#F4FFF1` (canvas), `#EBF7ED` / `#E8F5EE` / `#E2F5DC` (soft tints)
-/// - Ophir Gold: `#F5B81A` (highlights & warnings)
-/// - Alert Crimson: `#DC3545` (destructive & out-of-stock alerts)
+/// Crisp White & Red brand palette for Shop Pro:
+/// - Primary: Pure White (`#FFFFFF`) clean canvas & surfaces
+/// - Secondary / Accent: Rich Red (`#D62828`) for fills, banners, highlights & alerts
 abstract final class AppColors {
-  // Ophir Brand Greens
-  static const Color ophirGreen = Color(0xFF5BB450);
-  static const Color ophirDeepGreen = Color(0xFF146C43);
-  static const Color ophirForest = Color(0xFF11300B);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color offWhite = Color(0xFFFAFAFA);
+  static const Color border = Color(0xFFE5E7EB);
+  static const Color ink = Color(0xFF111827);
+  static const Color inkMuted = Color(0xFF6B7280);
 
-  // Ophir Mint & Neutral Surfaces
-  static const Color mintCanvas = Color(0xFFF4FFF1);
-  static const Color mintSoft = Color(0xFFEBF7ED);
-  static const Color mintTint = Color(0xFFE8F5EE);
-  static const Color mintBorder = Color(0xFFCDE7C7);
-  static const Color inkMuted = Color(0xFF4A6347);
+  static const Color red = Color(0xFFD62828);
+  static const Color redDark = Color(0xFFB91C1C);
+  static const Color redSoft = Color(0xFFFEE2E2);
+  static const Color redTint = Color(0xFFFEF2F2);
 
-  // Dark Mode Forest Surfaces
-  static const Color darkBg = Color(0xFF0B1A09);
-  static const Color darkSurface = Color(0xFF132910);
-  static const Color darkBorder = Color(0xFF23451E);
-
-  // Accents & Semantic Statuses
-  static const Color ophirGold = Color(0xFFF5B81A);
-  static const Color warningText = Color(0xFF9A6B00);
-  static const Color warningSoft = Color(0xFFFFF8E1);
-  static const Color danger = Color(0xFFDC3545);
-  static const Color dangerSoft = Color(0xFFFDECEC);
+  // Dark Mode Neutrals
+  static const Color darkBg = Color(0xFF121212);
+  static const Color darkSurface = Color(0xFF1E1E1E);
+  static const Color darkBorder = Color(0xFF2E2E2E);
 }
 
-/// Material 3 light & dark themes styled directly after Ophir IT Solutions.
+/// Material 3 light & dark themes built cleanly around White (primary) & Red.
 class AppTheme {
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.ophirGreen,
-      primary: AppColors.ophirDeepGreen,
-      secondary: AppColors.ophirGreen,
-      tertiary: AppColors.ophirGold,
-      error: AppColors.danger,
+      seedColor: AppColors.red,
+      primary: AppColors.red,
+      onPrimary: AppColors.white,
+      secondary: AppColors.red,
+      onSecondary: AppColors.white,
+      error: AppColors.red,
+      onError: AppColors.white,
+      surface: AppColors.white,
+      onSurface: AppColors.ink,
       brightness: Brightness.light,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.mintCanvas,
-      dividerColor: AppColors.mintBorder,
+      scaffoldBackgroundColor: AppColors.white,
+      canvasColor: AppColors.white,
+      dividerColor: AppColors.border,
       appBarTheme: const AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 1,
-        backgroundColor: AppColors.mintCanvas,
-        foregroundColor: AppColors.ophirForest,
-        surfaceTintColor: Colors.white,
+        backgroundColor: AppColors.white,
+        foregroundColor: AppColors.ink,
+        surfaceTintColor: AppColors.white,
         titleTextStyle: TextStyle(
-          color: AppColors.ophirForest,
+          color: AppColors.ink,
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
@@ -65,60 +59,77 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: Colors.white,
-        surfaceTintColor: Colors.white,
+        color: AppColors.white,
+        surfaceTintColor: AppColors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.mintBorder),
+          side: const BorderSide(color: AppColors.border),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: AppColors.white,
+        surfaceTintColor: AppColors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: AppColors.white,
+        surfaceTintColor: AppColors.white,
+        dragHandleColor: AppColors.red,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.white,
+        surfaceTintColor: AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppColors.border),
+        ),
       ),
       snackBarTheme: const SnackBarThemeData(
-        backgroundColor: AppColors.ophirForest,
+        backgroundColor: AppColors.ink,
         contentTextStyle: TextStyle(
-          color: Colors.white,
+          color: AppColors.white,
           fontWeight: FontWeight.w600,
         ),
-        actionTextColor: AppColors.ophirGold,
+        actionTextColor: AppColors.redSoft,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.offWhite,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         hintStyle: const TextStyle(color: AppColors.inkMuted),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.mintBorder),
+          borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.mintBorder),
+          borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide:
-              const BorderSide(color: AppColors.ophirGreen, width: 1.8),
+          borderSide: const BorderSide(color: AppColors.red, width: 1.6),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: Colors.white,
-        selectedColor: AppColors.ophirGreen.withValues(alpha: 0.18),
-        side: const BorderSide(color: AppColors.mintBorder),
+        backgroundColor: AppColors.white,
+        selectedColor: AppColors.red,
+        checkmarkColor: AppColors.white,
+        labelStyle: const TextStyle(
+          color: AppColors.ink,
+          fontWeight: FontWeight.w600,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          color: AppColors.white,
+          fontWeight: FontWeight.w700,
+        ),
+        side: const BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.ophirDeepGreen,
-          foregroundColor: Colors.white,
+          backgroundColor: AppColors.red,
+          foregroundColor: AppColors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -126,27 +137,36 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ophirForest,
-          side: const BorderSide(color: AppColors.mintBorder),
+          foregroundColor: AppColors.red,
+          side: BorderSide(color: AppColors.red.withValues(alpha: 0.45)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.red),
+      ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.ophirGreen,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.red,
+        foregroundColor: AppColors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.red,
+        linearTrackColor: AppColors.redSoft,
       ),
     );
   }
 
   static ThemeData get dark {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.ophirGreen,
-      primary: AppColors.ophirGreen,
-      secondary: AppColors.ophirGold,
-      error: const Color(0xFFFF6B7A),
+      seedColor: AppColors.red,
+      primary: const Color(0xFFEF4444),
+      onPrimary: AppColors.white,
+      error: const Color(0xFFEF4444),
+      surface: AppColors.darkBg,
+      onSurface: AppColors.white,
       brightness: Brightness.dark,
     );
 
@@ -160,10 +180,10 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 1,
         backgroundColor: AppColors.darkBg,
-        foregroundColor: AppColors.mintCanvas,
+        foregroundColor: AppColors.white,
         surfaceTintColor: AppColors.darkSurface,
         titleTextStyle: TextStyle(
-          color: AppColors.mintCanvas,
+          color: AppColors.white,
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
@@ -202,18 +222,18 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide:
-              const BorderSide(color: AppColors.ophirGreen, width: 1.6),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.6),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.darkSurface,
+        selectedColor: AppColors.red,
         side: const BorderSide(color: AppColors.darkBorder),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.ophirGreen,
-        foregroundColor: AppColors.ophirForest,
+        backgroundColor: AppColors.red,
+        foregroundColor: AppColors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );

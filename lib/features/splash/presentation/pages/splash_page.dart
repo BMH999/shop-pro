@@ -7,8 +7,7 @@ import '../../../products/presentation/bloc/product_bloc.dart';
 import '../../../products/presentation/bloc/product_event.dart';
 import '../../../products/presentation/pages/product_list_page.dart';
 
-/// Branded animated splash screen styled in Ophir IT Solutions' Forest Green
-/// (`#11300B` -> `#146C43`) & Ophir Gold (`#F5B81A`).
+/// Branded animated splash screen in crisp White (primary) & Red.
 class SplashPage extends StatefulWidget {
   const SplashPage({
     super.key,
@@ -74,18 +73,12 @@ class _SplashPageState extends State<SplashPage>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.ophirForest, AppColors.ophirDeepGreen],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: SafeArea(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
+      backgroundColor: AppColors.white,
+      body: SafeArea(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: SizedBox(
+            width: double.infinity,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -99,9 +92,9 @@ class _SplashPageState extends State<SplashPage>
                       borderRadius: BorderRadius.circular(28),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.28),
+                          color: AppColors.red.withValues(alpha: 0.22),
                           blurRadius: 24,
-                          offset: const Offset(0, 12),
+                          offset: const Offset(0, 10),
                         ),
                       ],
                     ),
@@ -110,11 +103,11 @@ class _SplashPageState extends State<SplashPage>
                       'assets/icon/app_icon.png',
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => Container(
-                        color: AppColors.ophirGreen,
+                        color: AppColors.red,
                         child: const Icon(
                           Icons.inventory_2_rounded,
                           size: 56,
-                          color: Colors.white,
+                          color: AppColors.white,
                         ),
                       ),
                     ),
@@ -124,7 +117,7 @@ class _SplashPageState extends State<SplashPage>
                 Text(
                   'Shop Pro',
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
+                    color: AppColors.ink,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,
                   ),
@@ -133,7 +126,7 @@ class _SplashPageState extends State<SplashPage>
                 Text(
                   'Smart SME POS & Stock Control',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: AppColors.inkMuted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -143,14 +136,14 @@ class _SplashPageState extends State<SplashPage>
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: AppColors.ophirGold,
+                    color: AppColors.red,
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   'Powered by BLoC & Beeceptor REST API',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.6),
+                    color: AppColors.inkMuted,
                     letterSpacing: 0.3,
                   ),
                 ),

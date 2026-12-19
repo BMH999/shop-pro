@@ -113,13 +113,9 @@ class ProductDetailPage extends StatelessWidget {
         final stockRatio = (product.stockQuantity / optimalStock).clamp(0.0, 1.0);
         final restockDelta = (optimalStock - product.stockQuantity).clamp(1, 500);
 
-        final bannerFill = AppColors.ophirForest;
-        const bannerInk = Colors.white;
-        final healthColor = switch (product.stockStatus) {
-          StockStatus.inStock => AppColors.ophirGreen,
-          StockStatus.lowStock => AppColors.ophirGold,
-          StockStatus.outOfStock => AppColors.danger,
-        };
+        const bannerFill = AppColors.red;
+        const bannerInk = AppColors.white;
+        const healthColor = AppColors.red;
 
         return Scaffold(
           appBar: AppBar(
@@ -301,9 +297,7 @@ class ProductDetailPage extends StatelessWidget {
                           value:
                               '${product.profitMarginPercent.toStringAsFixed(1)}%',
                           subtitle: '${currency.format(unitProfit)} / unit',
-                          valueColor: unitProfit >= 0
-                              ? AppColors.ophirDeepGreen
-                              : AppColors.danger,
+                          valueColor: AppColors.red,
                         ),
                       ),
                       const SizedBox(width: 10),
