@@ -220,6 +220,11 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                                 final product = results[index];
                                 return ProductCard(
                                   product: product,
+                                  onAddToCart: () {
+                                    context
+                                        .read<ProductBloc>()
+                                        .add(CartItemAdded(product.id));
+                                  },
                                   onTap: () {
                                     Navigator.of(context).push(
                                       MaterialPageRoute<void>(
@@ -231,22 +236,6 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                                         ),
                                       ),
                                     );
-                                  },
-                                  onIncrementStock: () {
-                                    context.read<ProductBloc>().add(
-                                          ProductStockAdjusted(
-                                            productId: product.id,
-                                            delta: 1,
-                                          ),
-                                        );
-                                  },
-                                  onDecrementStock: () {
-                                    context.read<ProductBloc>().add(
-                                          ProductStockAdjusted(
-                                            productId: product.id,
-                                            delta: -1,
-                                          ),
-                                        );
                                   },
                                 );
                               },

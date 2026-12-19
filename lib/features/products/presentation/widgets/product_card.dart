@@ -6,30 +6,23 @@ import '../../../../core/widgets/shimmer_box.dart';
 import '../../domain/entities/product_entity.dart';
 import 'product_badges.dart';
 
-/// Clean, responsive, overflow-safe card with 1:1 [AspectRatio] shimmer thumbnail.
+/// Clean, responsive, overflow-safe product card with 1:1 [AspectRatio]
+/// shimmer thumbnail, stock readout, and optional quick POS cart action.
 class ProductCard extends StatelessWidget {
   const ProductCard({
     super.key,
     required this.product,
     required this.onTap,
-    required this.onIncrementStock,
-    required this.onDecrementStock,
     this.onLongPress,
     this.onAddToCart,
     this.isSelected = false,
-    this.onEdit,
-    this.onDelete,
   });
 
   final ProductEntity product;
   final VoidCallback onTap;
-  final VoidCallback onIncrementStock;
-  final VoidCallback onDecrementStock;
   final VoidCallback? onLongPress;
   final VoidCallback? onAddToCart;
   final bool isSelected;
-  final VoidCallback? onEdit;
-  final VoidCallback? onDelete;
 
   IconData _categoryIcon(ProductCategory category) {
     return switch (category) {
@@ -174,7 +167,22 @@ class ProductCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  if (onAddToCart != null && !isSelected) ...[
+                  Text(
+                    '${product.stockQuantity} in stock',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (isSelected) ...[
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.red,
+                      size: 22,
+                    ),
+                  ] else if (onAddToCart != null) ...[
+                    const SizedBox(width: 8),
                     IconButton(
                       tooltip: 'Add to POS cart',
                       visualDensity: VisualDensity.compact,
@@ -194,85 +202,12 @@ class ProductCard extends StatelessWidget {
                           product.stockQuantity > 0 ? onAddToCart : null,
                       icon: const Icon(Icons.add_shopping_cart_rounded),
                     ),
-                    const SizedBox(width: 6),
                   ],
-                  if (isSelected)
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      color: AppColors.red,
-                      size: 24,
-                    )
-                  else
-                    _QuickStockStepper(
-                      quantity: product.stockQuantity,
-                      onDecrement:
-                          product.stockQuantity > 0 ? onDecrementStock : null,
-                      onIncrement: onIncrementStock,
-                    ),
                 ],
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _QuickStockStepper extends StatelessWidget {
-  const _QuickStockStepper({
-    required this.quantity,
-    required this.onDecrement,
-    required this.onIncrement,
-  });
-
-  final int quantity;
-  final VoidCallback? onDecrement;
-  final VoidCallback onIncrement;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkBg : AppColors.offWhite,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.border,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: 'Decrease stock',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            padding: EdgeInsets.zero,
-            iconSize: 16,
-            onPressed: onDecrement,
-            icon: const Icon(Icons.remove_rounded),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text(
-              '$quantity',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Increase stock',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            padding: EdgeInsets.zero,
-            iconSize: 16,
-            onPressed: onIncrement,
-            icon: const Icon(Icons.add_rounded),
-          ),
-        ],
       ),
     );
   }

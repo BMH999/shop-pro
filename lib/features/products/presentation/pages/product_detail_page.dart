@@ -390,93 +390,6 @@ class ProductDetailPage extends StatelessWidget {
                                   healthColor.withValues(alpha: 0.14),
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _StockStepButton(
-                                  label: '-5',
-                                  onPressed: product.stockQuantity > 0
-                                      ? () => context.read<ProductBloc>().add(
-                                            ProductStockAdjusted(
-                                              productId: product.id,
-                                              delta: -5,
-                                            ),
-                                          )
-                                      : null,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: _StockStepButton(
-                                  label: '-1',
-                                  onPressed: product.stockQuantity > 0
-                                      ? () => context.read<ProductBloc>().add(
-                                            ProductStockAdjusted(
-                                              productId: product.id,
-                                              delta: -1,
-                                            ),
-                                          )
-                                      : null,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        '${product.stockQuantity}',
-                                        style: theme.textTheme.titleLarge
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      'units',
-                                      style:
-                                          theme.textTheme.labelSmall?.copyWith(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: _StockStepButton(
-                                  label: '+1',
-                                  filled: true,
-                                  onPressed: () => context
-                                      .read<ProductBloc>()
-                                      .add(
-                                        ProductStockAdjusted(
-                                          productId: product.id,
-                                          delta: 1,
-                                        ),
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: _StockStepButton(
-                                  label: '+5',
-                                  filled: true,
-                                  onPressed: () => context
-                                      .read<ProductBloc>()
-                                      .add(
-                                        ProductStockAdjusted(
-                                          productId: product.id,
-                                          delta: 5,
-                                        ),
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
                           if (product.stockStatus != StockStatus.inStock) ...[
                             const SizedBox(height: 14),
                             SizedBox(
@@ -577,41 +490,6 @@ class ProductDetailPage extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _StockStepButton extends StatelessWidget {
-  const _StockStepButton({
-    required this.label,
-    required this.onPressed,
-    this.filled = false,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
-      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
-      shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
-    if (filled) {
-      return FilledButton.tonal(
-        style: style,
-        onPressed: onPressed,
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-      );
-    }
-    return OutlinedButton(
-      style: style,
-      onPressed: onPressed,
-      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     );
   }
 }

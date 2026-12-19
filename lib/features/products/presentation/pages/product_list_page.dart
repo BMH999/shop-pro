@@ -627,12 +627,6 @@ class _ProductListPageState extends State<ProductListPage> {
             ),
           );
         },
-        onIncrementStock: () {
-          bloc.add(ProductStockAdjusted(productId: product.id, delta: 1));
-        },
-        onDecrementStock: () {
-          bloc.add(ProductStockAdjusted(productId: product.id, delta: -1));
-        },
       ),
     );
   }
