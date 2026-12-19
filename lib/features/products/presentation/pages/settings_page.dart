@@ -10,7 +10,7 @@ import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
 
-/// Pro Settings & API Control Center for Shop Pro.
+/// Clean, uncluttered Settings screen for Shop Pro.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.apiConfig});
 
@@ -53,7 +53,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Exported ${items.length} products as CSV to clipboard'),
+          content: Text('Exported ${items.length} products as CSV'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -78,10 +78,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                   children: [
-                    // Data Source & Beeceptor API Card
                     Text(
                       'Data Source & Beeceptor REST API',
-                      style: theme.textTheme.titleSmall?.copyWith(
+                      style: theme.textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -98,19 +97,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                 segments: const [
                                   ButtonSegment(
                                     value: DataSourceMode.demo,
-                                    icon: Icon(
-                                      Icons.auto_awesome_rounded,
-                                      size: 16,
-                                    ),
-                                    label: Text('Demo Data'),
+                                    label: Text('Demo'),
                                   ),
                                   ButtonSegment(
                                     value: DataSourceMode.liveApi,
-                                    icon: Icon(
-                                      Icons.cloud_done_rounded,
-                                      size: 16,
-                                    ),
-                                    label: Text('Beeceptor API'),
+                                    label: Text('Live API'),
                                   ),
                                 ],
                                 selected: {state.dataSourceMode},
@@ -120,43 +111,37 @@ class _SettingsPageState extends State<SettingsPage> {
                                       );
                                 },
                               ),
-                              const SizedBox(height: 14),
-                              if (isDemo) ...[
-                                Text(
-                                  'Running with 14 preloaded retail POS records in memory. Switch to Beeceptor API anytime to sync with a live REST endpoint.',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
+                              const SizedBox(height: 12),
+                              if (isDemo)
                                 OutlinedButton.icon(
-                                  onPressed: () {
-                                    context
-                                        .read<ProductBloc>()
-                                        .add(const DemoDataReset());
-                                  },
-                                  icon: const Icon(Icons.restart_alt_rounded),
-                                  label: const Text('Reset Demo Dataset'),
-                                ),
-                              ] else ...[
+                                  onPressed: () => context
+                                      .read<ProductBloc>()
+                                      .add(const DemoDataReset()),
+                                  icon: const Icon(
+                                    Icons.restart_alt_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Reset Demo Data'),
+                                )
+                              else ...[
                                 TextFormField(
                                   controller: _urlController,
                                   keyboardType: TextInputType.url,
                                   decoration: const InputDecoration(
-                                    labelText: 'Beeceptor Collection URL',
+                                    labelText: 'Beeceptor URL',
                                     hintText:
                                         'https://<id>.free.beeceptor.com/api/products',
                                   ),
                                   validator: (value) {
                                     if (value == null ||
                                         !ApiConfig.isValidUrl(value)) {
-                                      return 'Enter a valid http:// or https:// URL';
+                                      return 'Enter a valid URL';
                                     }
                                     return null;
                                   },
                                 ),
-                                const SizedBox(height: 12),
-                                FilledButton.icon(
+                                const SizedBox(height: 10),
+                                FilledButton(
                                   onPressed: () {
                                     if (!_formKey.currentState!.validate()) {
                                       return;
@@ -169,8 +154,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                           ),
                                         );
                                   },
-                                  icon: const Icon(Icons.link_rounded),
-                                  label: const Text('Save & Connect'),
+                                  child: const Text('Connect'),
                                 ),
                               ],
                             ],
@@ -178,16 +162,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
-
-                    // Appearance & Tools
-                    Text(
-                      'Preferences & Tools',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 16),
                     Card(
                       child: Column(
                         children: [
@@ -203,9 +178,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                 'Dark Mode',
                                 style: TextStyle(fontWeight: FontWeight.w600),
                               ),
-                              subtitle: const Text(
-                                'Toggle clean White or Charcoal Dark theme',
-                              ),
                               value: isDark,
                               onChanged: (_) => themeCubit.toggleTheme(
                                 MediaQuery.platformBrightnessOf(context),
@@ -218,11 +190,12 @@ class _SettingsPageState extends State<SettingsPage> {
                               color: AppColors.red,
                             ),
                             title: const Text(
-                              'Export Inventory CSV',
+                              'Export CSV',
                               style: TextStyle(fontWeight: FontWeight.w600),
                             ),
-                            subtitle: Text(
-                              'Copy ${state.products.length} products to clipboard',
+                            trailing: Text(
+                              '${state.products.length} items',
+                              style: theme.textTheme.labelSmall,
                             ),
                             onTap: state.products.isEmpty
                                 ? null
@@ -235,11 +208,8 @@ class _SettingsPageState extends State<SettingsPage> {
                               color: AppColors.red,
                             ),
                             title: const Text(
-                              'Seed 3 Sample Products',
+                              'Add Sample Products',
                               style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            subtitle: const Text(
-                              'POST sample retail items to active data source',
                             ),
                             onTap: state.isSubmitting
                                 ? null
@@ -250,50 +220,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
-
-                    // About Shop Pro
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.asset(
-                                'assets/icon/app_icon.png',
-                                width: 48,
-                                height: 48,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const Icon(
-                                  Icons.inventory_2_rounded,
-                                  size: 40,
-                                  color: AppColors.red,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Shop Pro',
-                                    style:
-                                        theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  Text(
-                                    'v1.0.0 • Clean Architecture • BLoC • Beeceptor REST API',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                    const SizedBox(height: 24),
+                    Center(
+                      child: Text(
+                        'Shop Pro • v1.0.0',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),

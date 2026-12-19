@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/product_entity.dart';
 
-/// Executive White & Red inventory KPI header.
+/// Minimalist White & Red inventory summary header.
 class InventorySummaryHeader extends StatelessWidget {
   const InventorySummaryHeader({
     super.key,
@@ -36,38 +36,25 @@ class InventorySummaryHeader extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [AppColors.red, AppColors.redDark],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.inventory_2_rounded,
-                  color: AppColors.white,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total Inventory Valuation',
+                      'Inventory Value',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.white.withValues(alpha: 0.86),
+                        color: AppColors.white.withValues(alpha: 0.82),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -76,30 +63,37 @@ class InventorySummaryHeader extends StatelessWidget {
                       currency.format(totalInventoryValue),
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: AppColors.white,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.6,
                       ),
                     ),
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '$totalUnitsOnHand',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: AppColors.white,
-                      fontWeight: FontWeight.w800,
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      '$totalUnitsOnHand',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: AppColors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Units on hand',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.white.withValues(alpha: 0.82),
+                    Text(
+                      'units',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.white.withValues(alpha: 0.82),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -109,7 +103,7 @@ class InventorySummaryHeader extends StatelessWidget {
           children: [
             Expanded(
               child: _KpiTile(
-                label: 'All SKUs',
+                label: 'All',
                 count: totalSkus,
                 isAlert: false,
                 isSelected: selectedFilter == null,
@@ -133,7 +127,7 @@ class InventorySummaryHeader extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _KpiTile(
-                label: 'Low Stock',
+                label: 'Low',
                 count: lowStockCount,
                 isAlert: true,
                 isSelected: selectedFilter == StockStatus.lowStock,
@@ -195,37 +189,40 @@ class _KpiTile extends StatelessWidget {
             : (isDark ? AppColors.white : AppColors.ink));
     final labelColor = isSelected
         ? AppColors.white.withValues(alpha: 0.9)
-        : (isDark ? AppColors.white.withValues(alpha: 0.72) : AppColors.inkMuted);
+        : (isDark
+            ? AppColors.white.withValues(alpha: 0.72)
+            : AppColors.inkMuted);
     final borderColor = isSelected
         ? AppColors.red
         : (isAlert && count > 0
-            ? AppColors.red.withValues(alpha: 0.35)
+            ? AppColors.red.withValues(alpha: 0.32)
             : (isDark ? AppColors.darkBorder : AppColors.border));
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         decoration: BoxDecoration(
           color: fill,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: borderColor,
-            width: isSelected ? 1.5 : 1.0,
+            width: isSelected ? 1.4 : 1.0,
           ),
         ),
         child: Column(
           children: [
             Text(
               '$count',
-              style: theme.textTheme.titleLarge?.copyWith(
+              style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
                 color: countColor,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1),
             Text(
               label,
               maxLines: 1,

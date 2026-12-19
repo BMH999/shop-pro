@@ -7,23 +7,21 @@ import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
 import '../widgets/product_card.dart';
-import '../widgets/product_form_sheet.dart';
 import 'product_detail_page.dart';
 
-enum _SmartSearchPreset {
-  all('All Items'),
+enum _SearchPreset {
+  all('All'),
   lowStock('Low Stock'),
-  outOfStock('Out of Stock'),
-  highMargin('High Margin 40%+'),
+  outOfStock('Out'),
+  highMargin('Margin 40%+'),
   topValue('Top Value');
 
-  const _SmartSearchPreset(this.label);
+  const _SearchPreset(this.label);
 
   final String label;
 }
 
-/// Dedicated Pro Search & Discovery screen with instant filtering,
-/// recent search history, smart presets, and category pills.
+/// Minimalist, instant Smart Search screen for Shop Pro.
 class ProductSearchPage extends StatefulWidget {
   const ProductSearchPage({super.key});
 
@@ -33,16 +31,8 @@ class ProductSearchPage extends StatefulWidget {
 
 class _ProductSearchPageState extends State<ProductSearchPage> {
   final _controller = TextEditingController();
-  final List<String> _recentQueries = [
-    'Espresso',
-    'Thermal',
-    'Scanner',
-    'Ophir',
-  ];
-
   String _query = '';
-  _SmartSearchPreset _preset = _SmartSearchPreset.all;
-  ProductCategory? _category;
+  _SearchPreset _preset = _SearchPreset.all;
 
   @override
   void dispose() {
@@ -50,53 +40,31 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
     super.dispose();
   }
 
-  void _applyQuery(String value, {bool saveToRecent = false}) {
-    setState(() {
-      _query = value;
-      if (_controller.text != value) {
-        _controller.text = value;
-        _controller.selection = TextSelection.collapsed(offset: value.length);
-      }
-      final trimmed = value.trim();
-      if (saveToRecent && trimmed.length >= 2) {
-        _recentQueries.removeWhere(
-          (q) => q.toLowerCase() == trimmed.toLowerCase(),
-        );
-        _recentQueries.insert(0, trimmed);
-        if (_recentQueries.length > 6) {
-          _recentQueries.removeLast();
-        }
-      }
-    });
-  }
-
   List<ProductEntity> _computeResults(List<ProductEntity> allProducts) {
     final normalized = _query.trim().toLowerCase();
 
-    var results = allProducts.where((p) {
-      if (_category != null && p.category != _category) return false;
+    final results = allProducts.where((p) {
       if (normalized.isNotEmpty) {
         final match = p.name.toLowerCase().contains(normalized) ||
             p.sku.toLowerCase().contains(normalized) ||
             p.supplier.toLowerCase().contains(normalized) ||
-            p.description.toLowerCase().contains(normalized);
+            p.category.label.toLowerCase().contains(normalized);
         if (!match) return false;
       }
       return switch (_preset) {
-        _SmartSearchPreset.all => true,
-        _SmartSearchPreset.lowStock => p.stockStatus == StockStatus.lowStock,
-        _SmartSearchPreset.outOfStock =>
-          p.stockStatus == StockStatus.outOfStock,
-        _SmartSearchPreset.highMargin => p.profitMarginPercent >= 40.0,
-        _SmartSearchPreset.topValue => true,
+        _SearchPreset.all => true,
+        _SearchPreset.lowStock => p.stockStatus == StockStatus.lowStock,
+        _SearchPreset.outOfStock => p.stockStatus == StockStatus.outOfStock,
+        _SearchPreset.highMargin => p.profitMarginPercent >= 40.0,
+        _SearchPreset.topValue => true,
       };
     }).toList();
 
-    if (_preset == _SmartSearchPreset.topValue) {
+    if (_preset == _SearchPreset.topValue) {
       results.sort(
         (a, b) => b.inventoryRetailValue.compareTo(a.inventoryRetailValue),
       );
-    } else if (_preset == _SmartSearchPreset.highMargin) {
+    } else if (_preset == _SearchPreset.highMargin) {
       results.sort(
         (a, b) => b.profitMarginPercent.compareTo(a.profitMarginPercent),
       );
@@ -105,37 +73,12 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
     return results;
   }
 
-  Future<void> _openEditSheet(ProductEntity product) async {
-    final result =
-        await ProductFormSheet.show(context, initialProduct: product);
-    if (result != null && mounted) {
-      context.read<ProductBloc>().add(ProductUpdated(result.applyTo(product)));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Smart Search'),
-        actions: [
-          if (_query.isNotEmpty ||
-              _preset != _SmartSearchPreset.all ||
-              _category != null)
-            TextButton(
-              onPressed: () {
-                _applyQuery('');
-                setState(() {
-                  _preset = _SmartSearchPreset.all;
-                  _category = null;
-                });
-              },
-              child: const Text('Reset'),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Smart Search')),
       body: BlocBuilder<ProductBloc, ProductState>(
         builder: (context, state) {
           final results = _computeResults(state.products);
@@ -150,17 +93,12 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           TextField(
                             controller: _controller,
-                            textInputAction: TextInputAction.search,
-                            onSubmitted: (v) =>
-                                _applyQuery(v, saveToRecent: true),
-                            onChanged: _applyQuery,
+                            onChanged: (v) => setState(() => _query = v),
                             decoration: InputDecoration(
-                              hintText:
-                                  'Search name, SKU, supplier, or notes...',
+                              hintText: 'Search product, SKU, supplier...',
                               prefixIcon: const Icon(
                                 Icons.search_rounded,
                                 color: AppColors.red,
@@ -168,18 +106,19 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                               suffixIcon: _query.isNotEmpty
                                   ? IconButton(
                                       icon: const Icon(Icons.close_rounded),
-                                      onPressed: () => _applyQuery(''),
+                                      onPressed: () {
+                                        _controller.clear();
+                                        setState(() => _query = '');
+                                      },
                                     )
                                   : null,
                             ),
                           ),
-                          const SizedBox(height: 12),
-
-                          // Smart Preset Chips
+                          const SizedBox(height: 10),
                           SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             child: Row(
-                              children: _SmartSearchPreset.values.map((preset) {
+                              children: _SearchPreset.values.map((preset) {
                                 final selected = _preset == preset;
                                 return Padding(
                                   padding: const EdgeInsets.only(right: 8),
@@ -193,110 +132,34 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                               }).toList(),
                             ),
                           ),
-                          const SizedBox(height: 8),
-
-                          // Category Filter Chips
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: ProductCategory.values.map((cat) {
-                                final selected = _category == cat;
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: FilterChip(
-                                    label: Text(cat.label),
-                                    selected: selected,
-                                    onSelected: (_) => setState(
-                                      () => _category = selected ? null : cat,
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-
-                          if (_query.isEmpty && _recentQueries.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            Text(
-                              'Quick Searches',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: _recentQueries.map((term) {
-                                return InputChip(
-                                  avatar: const Icon(
-                                    Icons.history_rounded,
-                                    size: 16,
-                                  ),
-                                  label: Text(term),
-                                  onPressed: () => _applyQuery(term),
-                                  onDeleted: () {
-                                    setState(() => _recentQueries.remove(term));
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                          ],
                         ],
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        '${results.length} ${results.length == 1 ? 'result' : 'results'} found',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
                     Expanded(
                       child: results.isEmpty
                           ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(32),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.search_off_rounded,
-                                      size: 56,
-                                      color: AppColors.red
-                                          .withValues(alpha: 0.45),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.search_off_rounded,
+                                    size: 48,
+                                    color:
+                                        AppColors.red.withValues(alpha: 0.45),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'No matches found',
+                                    style:
+                                        theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
                                     ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      'No matching products',
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Try a different SKU, supplier, or preset filter.',
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             )
                           : ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                              padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
                               itemCount: results.length,
                               separatorBuilder: (_, _) =>
                                   const SizedBox(height: 10),
@@ -331,12 +194,6 @@ class _ProductSearchPageState extends State<ProductSearchPage> {
                                             delta: -1,
                                           ),
                                         );
-                                  },
-                                  onEdit: () => _openEditSheet(product),
-                                  onDelete: () {
-                                    context
-                                        .read<ProductBloc>()
-                                        .add(ProductDeleted(product.id));
                                   },
                                 );
                               },

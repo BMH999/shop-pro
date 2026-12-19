@@ -1,13 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/theme_cubit.dart';
 import '../../domain/entities/product_entity.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
@@ -19,8 +17,9 @@ import '../widgets/product_card.dart';
 import '../widgets/product_form_sheet.dart';
 import 'product_detail_page.dart';
 
-/// Main ShopPro Inventory dashboard with pull-to-refresh, infinite-scroll
-/// pagination, skeleton loading, undo delete, CSV export, and dark mode toggle.
+/// Clean, minimalist primary Inventory screen for Shop Pro.
+///
+/// Search lives in the dedicated Search tab; API/Theme/CSV live in Settings.
 class ProductListPage extends StatefulWidget {
   const ProductListPage({
     super.key,
@@ -34,7 +33,6 @@ class ProductListPage extends StatefulWidget {
 }
 
 class _ProductListPageState extends State<ProductListPage> {
-  final _searchController = TextEditingController();
   final _scrollController = ScrollController();
 
   @override
@@ -48,7 +46,6 @@ class _ProductListPageState extends State<ProductListPage> {
     _scrollController
       ..removeListener(_onScroll)
       ..dispose();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -79,31 +76,18 @@ class _ProductListPageState extends State<ProductListPage> {
     }
   }
 
-  Future<void> _openEditSheet(ProductEntity product) async {
-    final result =
-        await ProductFormSheet.show(context, initialProduct: product);
-    if (result != null && mounted) {
-      context.read<ProductBloc>().add(ProductUpdated(result.applyTo(product)));
-    }
-  }
-
   Future<bool> _confirmDelete(ProductEntity product) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Product'),
-        content: Text(
-          'Delete "${product.name}" (${product.sku})? You can still undo right after.',
-        ),
+        content: Text('Remove "${product.name}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete'),
           ),
@@ -130,34 +114,9 @@ class _ProductListPageState extends State<ProductListPage> {
     );
   }
 
-  Future<void> _exportCsvToClipboard(List<ProductEntity> items) async {
-    final buffer = StringBuffer(
-      'SKU,Name,Category,UnitPrice,CostPrice,Margin%,Stock,Status,Supplier\n',
-    );
-    for (final p in items) {
-      final safeName = p.name.replaceAll('"', '""');
-      final safeSupplier = p.supplier.replaceAll('"', '""');
-      buffer.writeln(
-        '${p.sku},"$safeName",${p.category.label},${p.unitPrice.toStringAsFixed(2)},${p.costPrice.toStringAsFixed(2)},${p.profitMarginPercent.toStringAsFixed(1)}%,${p.stockQuantity},${p.stockStatus.label},"$safeSupplier"',
-      );
-    }
-    await Clipboard.setData(ClipboardData(text: buffer.toString()));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Exported ${items.length} products as CSV to clipboard'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final themeCubit = context.read<ThemeCubit?>();
 
     return BlocConsumer<ProductBloc, ProductState>(
       listenWhen: (previous, current) =>
@@ -173,8 +132,7 @@ class _ProductListPageState extends State<ProductListPage> {
             SnackBar(
               content: Text(feedback.message),
               behavior: SnackBarBehavior.floating,
-              backgroundColor:
-                  feedback.isError ? theme.colorScheme.error : null,
+              backgroundColor: feedback.isError ? AppColors.red : null,
               action: undoProduct != null
                   ? SnackBarAction(
                       label: 'UNDO',
@@ -202,127 +160,50 @@ class _ProductListPageState extends State<ProductListPage> {
                   borderRadius: BorderRadius.circular(8),
                   child: Image.asset(
                     'assets/icon/app_icon.png',
-                    width: 30,
-                    height: 30,
+                    width: 28,
+                    height: 28,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      width: 30,
-                      height: 30,
-                      color: theme.colorScheme.primary,
-                      child: Icon(
-                        Icons.inventory_2_rounded,
-                        size: 18,
-                        color: theme.colorScheme.onPrimary,
-                      ),
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.inventory_2_rounded,
+                      size: 24,
+                      color: AppColors.red,
                     ),
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Shop Pro', overflow: TextOverflow.ellipsis),
-                      Text(
-                        'SME POS & Stock Manager',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                const Text('Shop Pro'),
               ],
             ),
             actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: _DataModePill(
-                  mode: state.dataSourceMode,
-                  onTap: () => _openApiSettings(state.dataSourceMode),
-                ),
-              ),
-              if (themeCubit != null)
-                IconButton(
-                  tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-                  icon: Icon(
-                    isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                  ),
-                  onPressed: () => themeCubit.toggleTheme(
-                    MediaQuery.platformBrightnessOf(context),
-                  ),
-                ),
-              PopupMenuButton<String>(
-                tooltip: 'Sort & Export',
-                icon: const Icon(Icons.more_vert_rounded),
-                onSelected: (value) {
-                  if (value == 'export_csv') {
-                    _exportCsvToClipboard(allFiltered);
-                    return;
-                  }
-                  if (value == 'refresh') {
-                    context.read<ProductBloc>().add(const ProductsRefreshed());
-                    return;
-                  }
-                  final sort = ProductSortOption.values.firstWhere(
-                    (o) => o.name == value,
-                    orElse: () => state.sortOption,
-                  );
-                  context.read<ProductBloc>().add(ProductsSortChanged(sort));
+              PopupMenuButton<ProductSortOption>(
+                tooltip: 'Sort',
+                icon: const Icon(Icons.swap_vert_rounded),
+                initialValue: state.sortOption,
+                onSelected: (option) {
+                  context.read<ProductBloc>().add(ProductsSortChanged(option));
                 },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    enabled: false,
-                    child: Text(
-                      'SORT INVENTORY',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
+                itemBuilder: (context) => ProductSortOption.values
+                    .map(
+                      (option) => PopupMenuItem(
+                        value: option,
+                        child: Row(
+                          children: [
+                            Icon(
+                              state.sortOption == option
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_off,
+                              size: 18,
+                              color: state.sortOption == option
+                                  ? AppColors.red
+                                  : null,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(option.label),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
-                  ...ProductSortOption.values.map(
-                    (option) => PopupMenuItem(
-                      value: option.name,
-                      child: Row(
-                        children: [
-                          Icon(
-                            state.sortOption == option
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_off,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(option.label),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(
-                    value: 'export_csv',
-                    enabled: allFiltered.isNotEmpty,
-                    child: const Row(
-                      children: [
-                        Icon(Icons.download_rounded, size: 18),
-                        SizedBox(width: 8),
-                        Text('Export CSV (Clipboard)'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'refresh',
-                    child: Row(
-                      children: [
-                        Icon(Icons.refresh_rounded, size: 18),
-                        SizedBox(width: 8),
-                        Text('Refresh Now'),
-                      ],
-                    ),
-                  ),
-                ],
+                    )
+                    .toList(),
               ),
             ],
             bottom: state.isSubmitting
@@ -344,7 +225,7 @@ class _ProductListPageState extends State<ProductListPage> {
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                       child: Column(
                         children: [
                           InventorySummaryHeader(
@@ -361,69 +242,28 @@ class _ProductListPageState extends State<ProductListPage> {
                                   .add(ProductsStockFilterChanged(status));
                             },
                           ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _searchController,
-                            decoration: InputDecoration(
-                              hintText: 'Search by product name, SKU, supplier...',
-                              prefixIcon: const Icon(Icons.search_rounded),
-                              suffixIcon: state.searchQuery.isNotEmpty
-                                  ? IconButton(
-                                      tooltip: 'Clear search',
-                                      icon: const Icon(Icons.close_rounded),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        context.read<ProductBloc>().add(
-                                              const ProductsSearchChanged(''),
-                                            );
-                                      },
-                                    )
-                                  : null,
-                            ),
-                            onChanged: (value) {
-                              context
-                                  .read<ProductBloc>()
-                                  .add(ProductsSearchChanged(value));
-                            },
-                          ),
                           const SizedBox(height: 10),
                           SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             child: Row(
-                              children: [
-                                ...ProductCategory.values.map((category) {
-                                  final selected =
-                                      state.categoryFilter == category;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: FilterChip(
-                                      label: Text(category.label),
-                                      selected: selected,
-                                      onSelected: (_) {
-                                        context.read<ProductBloc>().add(
-                                              ProductsCategoryFilterChanged(
-                                                selected ? null : category,
-                                              ),
-                                            );
-                                      },
-                                    ),
-                                  );
-                                }),
-                                if (state.hasActiveFilters)
-                                  ActionChip(
-                                    avatar: const Icon(
-                                      Icons.filter_alt_off_rounded,
-                                      size: 16,
-                                    ),
-                                    label: const Text('Clear Filters'),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      context
-                                          .read<ProductBloc>()
-                                          .add(const ProductsFiltersCleared());
+                              children: ProductCategory.values.map((category) {
+                                final selected =
+                                    state.categoryFilter == category;
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: FilterChip(
+                                    label: Text(category.label),
+                                    selected: selected,
+                                    onSelected: (_) {
+                                      context.read<ProductBloc>().add(
+                                            ProductsCategoryFilterChanged(
+                                              selected ? null : category,
+                                            ),
+                                          );
                                     },
                                   ),
-                              ],
+                                );
+                              }).toList(),
                             ),
                           ),
                         ],
@@ -432,6 +272,7 @@ class _ProductListPageState extends State<ProductListPage> {
                     Expanded(
                       child: _buildBody(
                         context,
+                        theme,
                         state,
                         allFiltered,
                         visibleItems,
@@ -449,6 +290,7 @@ class _ProductListPageState extends State<ProductListPage> {
 
   Widget _buildBody(
     BuildContext context,
+    ThemeData theme,
     ProductState state,
     List<ProductEntity> allFiltered,
     List<ProductEntity> visibleItems,
@@ -477,37 +319,22 @@ class _ProductListPageState extends State<ProductListPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(32),
           children: [
-            const SizedBox(height: 32),
+            const SizedBox(height: 40),
             Icon(
-              state.hasActiveFilters
-                  ? Icons.search_off_rounded
-                  : Icons.storefront_outlined,
-              size: 64,
-              color: Theme.of(context).colorScheme.outline,
+              Icons.inventory_2_outlined,
+              size: 56,
+              color: AppColors.red.withValues(alpha: 0.45),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Text(
-              state.hasActiveFilters
-                  ? 'No matching products'
-                  : 'Your inventory is empty',
+              state.hasActiveFilters ? 'No matching items' : 'No products yet',
               textAlign: TextAlign.center,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              state.hasActiveFilters
-                  ? 'Try adjusting your search query or filters.'
-                  : 'Add a product manually or load sample retail POS items to test right away.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
             if (!state.hasActiveFilters) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               Center(
                 child: OutlinedButton.icon(
                   onPressed: state.isSubmitting
@@ -515,8 +342,8 @@ class _ProductListPageState extends State<ProductListPage> {
                       : () => context
                           .read<ProductBloc>()
                           .add(const DemoProductsSeeded()),
-                  icon: const Icon(Icons.auto_awesome_rounded),
-                  label: const Text('Load 3 Sample Products'),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: const Text('Load Sample Products'),
                 ),
               ),
             ],
@@ -530,7 +357,7 @@ class _ProductListPageState extends State<ProductListPage> {
       child: ListView.separated(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 96),
         itemCount: visibleItems.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
@@ -554,12 +381,12 @@ class _ProductListPageState extends State<ProductListPage> {
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.only(right: 20),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.errorContainer,
+                color: AppColors.red,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(
+              child: const Icon(
                 Icons.delete_outline_rounded,
-                color: Theme.of(context).colorScheme.onErrorContainer,
+                color: AppColors.white,
               ),
             ),
             confirmDismiss: (_) => _confirmDelete(product),
@@ -587,13 +414,6 @@ class _ProductListPageState extends State<ProductListPage> {
                 context.read<ProductBloc>().add(
                       ProductStockAdjusted(productId: product.id, delta: -1),
                     );
-              },
-              onEdit: () => _openEditSheet(product),
-              onDelete: () async {
-                final confirmed = await _confirmDelete(product);
-                if (confirmed && context.mounted) {
-                  context.read<ProductBloc>().add(ProductDeleted(product.id));
-                }
               },
             ),
           );
@@ -629,95 +449,26 @@ class _PaginationFooter extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.only(bottom: 8),
               child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2.2),
               ),
             )
           else if (hasMore)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: OutlinedButton.icon(
+              child: OutlinedButton(
                 onPressed: onLoadMore,
-                icon: const Icon(Icons.expand_more_rounded, size: 18),
-                label: Text('Load More (${totalCount - visibleCount} left)'),
+                child: Text('Load More (${totalCount - visibleCount})'),
               ),
             ),
           Text(
-            'Showing $visibleCount of $totalCount products',
+            '$visibleCount of $totalCount',
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _DataModePill extends StatelessWidget {
-  const _DataModePill({
-    required this.mode,
-    required this.onTap,
-  });
-
-  final DataSourceMode mode;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDemo = mode == DataSourceMode.demo;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final bgColor = isDemo
-        ? (isDark ? AppColors.darkSurface : AppColors.white)
-        : AppColors.red;
-    final fgColor = isDemo
-        ? (isDark ? AppColors.white : AppColors.red)
-        : AppColors.white;
-    final borderColor = isDemo
-        ? AppColors.red.withValues(alpha: 0.45)
-        : AppColors.red;
-
-    return Tooltip(
-      message: 'Tap to switch between Demo Data & Live Beeceptor API',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: borderColor.withValues(alpha: isDemo ? 0.55 : 1.0),
-              width: 1.2,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: fgColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                isDemo ? 'DEMO' : 'LIVE API',
-                style: TextStyle(
-                  color: fgColor,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -752,51 +503,43 @@ class _ErrorStateView extends StatelessWidget {
               children: [
                 Icon(
                   isConfigIssue
-                      ? Icons.settings_ethernet_rounded
+                      ? Icons.link_off_rounded
                       : Icons.cloud_off_rounded,
-                  size: 56,
-                  color: isConfigIssue
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.error,
+                  size: 48,
+                  color: AppColors.red,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Text(
                   isConfigIssue
                       ? 'Configure Beeceptor CRUD API'
-                      : 'Unable to reach server',
+                      : 'Connection error',
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   message,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
+                  style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
                 Wrap(
                   spacing: 10,
                   runSpacing: 8,
                   alignment: WrapAlignment.center,
                   children: [
-                    FilledButton.icon(
+                    FilledButton(
                       onPressed: isConfigIssue ? onConfigureApi : onRetry,
-                      icon: Icon(
-                        isConfigIssue
-                            ? Icons.api_rounded
-                            : Icons.refresh_rounded,
-                      ),
-                      label: Text(
+                      child: Text(
                         isConfigIssue ? 'Configure API URL' : 'Retry',
                       ),
                     ),
-                    OutlinedButton.icon(
+                    OutlinedButton(
                       onPressed: onTryDemoMode,
-                      icon: const Icon(Icons.auto_awesome_rounded),
-                      label: const Text('Try Demo Data'),
+                      child: const Text('Use Demo Data'),
                     ),
                   ],
                 ),

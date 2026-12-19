@@ -53,9 +53,14 @@ class _MainShellPageState extends State<MainShellPage> {
         final alertCount = state.lowStockCount + state.outOfStockCount;
 
         return Scaffold(
-          body: IndexedStack(
-            index: _currentIndex,
-            children: _pages,
+          body: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: KeyedSubtree(
+              key: ValueKey(_currentIndex),
+              child: _pages[_currentIndex],
+            ),
           ),
           bottomNavigationBar: Container(
             decoration: BoxDecoration(
