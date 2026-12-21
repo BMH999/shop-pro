@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#D62828",
-    "description": "Shop Pro — SME POS & Stock Inventory CRUD App.",
+    "description": "Shop Pro — Manage products with a REST API.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,43 +1,36 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'core/bloc/app_bloc_observer.dart';
-import 'core/config/api_config.dart';
-import 'core/di/service_locator.dart';
+import 'core/network/request_log.dart';
 import 'core/theme/app_theme.dart';
-import 'core/theme/theme_cubit.dart';
+import 'features/products/data/datasources/product_remote_datasource.dart';
+import 'features/products/data/repositories/dummy_json_session.dart';
 import 'features/products/presentation/bloc/product_bloc.dart';
-import 'features/splash/presentation/pages/splash_page.dart';
+import 'features/products/presentation/bloc/product_event.dart';
+import 'features/products/presentation/catalog/catalog_page.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  Bloc.observer = AppBlocObserver();
-  await initServiceLocator();
-  runApp(const ShopProInventoryApp());
-}
+void main() {
+  final log = RequestLog();
+  const timeout = Duration(seconds: 15);
+  final dio = Dio(
+    BaseOptions(
+      connectTimeout: timeout,
+      receiveTimeout: timeout,
+      sendTimeout: timeout,
+    ),
+  )..interceptors.add(log);
+  final repository = DummyJsonSession(ProductApi(dio));
 
-class ShopProInventoryApp extends StatelessWidget {
-  const ShopProInventoryApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider<ThemeCubit>(create: (_) => sl<ThemeCubit>()),
-        BlocProvider<ProductBloc>(create: (_) => sl<ProductBloc>()),
-      ],
-      child: BlocBuilder<ThemeCubit, ThemeMode>(
-        builder: (context, themeMode) {
-          return MaterialApp(
-            title: 'Shop Pro',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
-            themeMode: themeMode,
-            home: SplashPage(apiConfig: sl<ApiConfig>()),
-          );
-        },
+  runApp(
+    MaterialApp(
+      title: 'Shop Pro',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      home: BlocProvider(
+        create: (_) => ProductBloc(repository)..add(const ProductsFetched()),
+        child: CatalogPage(log: log),
       ),
-    );
-  }
+    ),
+  );
 }
